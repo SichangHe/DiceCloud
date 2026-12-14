@@ -2,11 +2,10 @@
   <v-app-bar
     app
     class="character-sheet-toolbar"
+    :class="{ 'toolbar-hidden': toolbarHidden }"
     :color="toolbarColor"
     :dark="isDark"
     :light="!isDark"
-    hide-on-scroll
-    scroll-threshold="40"
     :extended="$vuetify.breakpoint.smAndUp"
     :tabs="$vuetify.breakpoint.smAndUp"
     extension-height="36"
@@ -216,6 +215,25 @@ export default {
   inject: {
     context: { default: {} }
   },
+  data() {
+    return { toolbarHidden: false };
+  },
+  mounted() {
+    // Hide the whole bar while scrolling down, bring it back when scrolling up
+    let last = window.scrollY;
+    this.onScroll = () => {
+      const y = window.scrollY;
+      if (y > last + 4 && y > 60) this.toolbarHidden = true;
+      else if (y < last - 4 || y <= 60) this.toolbarHidden = false;
+      last = y;
+      document.documentElement.classList.toggle('toolbar-hidden', this.toolbarHidden);
+    };
+    window.addEventListener('scroll', this.onScroll, { passive: true });
+  },
+  beforeDestroy() {
+    window.removeEventListener('scroll', this.onScroll);
+    document.documentElement.classList.remove('toolbar-hidden');
+  },
   computed: {
     staticMode() {
       return STATIC_MODE;
@@ -342,5 +360,14 @@ export default {
   bottom: -24px;
   right: 8px;
   margin-left: 16px;
+}
+</style>
+
+<style lang="css">
+.character-sheet-toolbar {
+  transition: transform 0.2s ease !important;
+}
+.character-sheet-toolbar.toolbar-hidden {
+  transform: translateY(-100%) !important;
 }
 </style>

@@ -523,6 +523,7 @@
   .side-panel .unsized-dialog {
     top: var(--panel-top, 0);
     bottom: 0;
+    height: auto;
     margin-right: var(--panel-right, 0);
     left: auto;
     max-height: none;

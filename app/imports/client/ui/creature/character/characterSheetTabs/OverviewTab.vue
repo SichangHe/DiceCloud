@@ -11,12 +11,22 @@
           v-for="healthBar in healthBars"
           :key="healthBar._id"
           class="overview-health"
+          :data-id="healthBar._id"
+          :title="`${healthBar.name}: click to change`"
+          @click="clickProperty({_id: healthBar._id})"
         >
-          <health-bar
-            :model="healthBar"
-            @change="({ type, value }) => incrementChange(healthBar._id, { type, value })"
-            @click="clickProperty({_id: healthBar._id})"
-          />
+          <div class="hp-label">
+            {{ healthBar.name === 'Hit Points' ? 'HP' : healthBar.name }}
+          </div>
+          <div class="hp-value">
+            {{ healthBar.value }}<span class="hp-total">/{{ healthBar.total }}</span>
+          </div>
+          <div class="hp-bar">
+            <div
+              class="hp-fill"
+              :style="{ width: `${Math.max(0, Math.min(100, 100 * healthBar.value / (healthBar.total || 1)))}%`, background: hpColor(healthBar) }"
+            />
+          </div>
         </div>
       </ability-strip>
     </div>
@@ -28,6 +38,41 @@
         v-if="mode !== 'actions'"
         class="overview-side"
       >
+        <v-card v-if="resources.length">
+          <div class="mini-title">
+            Resources
+          </div>
+          <div
+            v-for="resource in resources"
+            :key="resource._id"
+            class="resource-row"
+            :data-id="resource._id"
+            @click="clickProperty({_id: resource._id})"
+          >
+            <span class="resource-name">{{ resource.name }}</span>
+            <button
+              class="resource-step"
+              :disabled="!context.editPermission || resource.value <= 0"
+              title="Spend one"
+              @click.stop="incrementChange(resource._id, { type: 'increment', value: -1 })"
+            >
+              <v-icon small>
+                mdi-minus
+              </v-icon>
+            </button>
+            <span class="resource-value">{{ resource.value }}<span class="resource-total">/{{ resource.total }}</span></span>
+            <button
+              class="resource-step"
+              :disabled="!context.editPermission || resource.value >= resource.total"
+              title="Regain one"
+              @click.stop="incrementChange(resource._id, { type: 'increment', value: 1 })"
+            >
+              <v-icon small>
+                mdi-plus
+              </v-icon>
+            </button>
+          </div>
+        </v-card>
         <v-card v-if="saves.length">
           <v-list>
             <v-subheader>Saving Throws</v-subheader>
@@ -65,41 +110,6 @@
               * {{ note.text }}
             </div>
           </v-list>
-        </v-card>
-        <v-card v-if="resources.length">
-          <div class="mini-title">
-            Resources
-          </div>
-          <div
-            v-for="resource in resources"
-            :key="resource._id"
-            class="resource-row"
-            :data-id="resource._id"
-            @click="clickProperty({_id: resource._id})"
-          >
-            <span class="resource-name">{{ resource.name }}</span>
-            <button
-              class="resource-step"
-              :disabled="!context.editPermission || resource.value <= 0"
-              title="Spend one"
-              @click.stop="incrementChange(resource._id, { type: 'increment', value: -1 })"
-            >
-              <v-icon small>
-                mdi-minus
-              </v-icon>
-            </button>
-            <span class="resource-value">{{ resource.value }}<span class="resource-total">/{{ resource.total }}</span></span>
-            <button
-              class="resource-step"
-              :disabled="!context.editPermission || resource.value >= resource.total"
-              title="Regain one"
-              @click.stop="incrementChange(resource._id, { type: 'increment', value: 1 })"
-            >
-              <v-icon small>
-                mdi-plus
-              </v-icon>
-            </button>
-          </div>
         </v-card>
         <damage-multiplier-card
           v-if="multipliers.length"
@@ -148,7 +158,6 @@
 import CreatureProperties from '/imports/api/creature/creatureProperties/CreatureProperties';
 import { getFilter } from '/imports/api/parenting/parentingFunctions';
 import AbilityStrip from '/imports/client/ui/properties/components/attributes/AbilityStrip.vue';
-import HealthBar from '/imports/client/ui/properties/components/attributes/HealthBar.vue';
 import SkillListTile from '/imports/client/ui/properties/components/skills/SkillListTile.vue';
 import DamageMultiplierCard from '/imports/client/ui/properties/components/damageMultipliers/DamageMultiplierCard.vue';
 import BuffListItem from '/imports/client/ui/properties/components/buffs/BuffListItem.vue';
@@ -171,7 +180,6 @@ export default {
   },
   components: {
     AbilityStrip,
-    HealthBar,
     SkillListTile,
     DamageMultiplierCard,
     BuffListItem,
@@ -253,6 +261,12 @@ export default {
     },
   },
   methods: {
+    hpColor(bar) {
+      const fraction = bar.value / (bar.total || 1);
+      if (fraction > 0.5) return '#43a047';
+      if (fraction > 0.25) return '#f9a825';
+      return '#e53935';
+    },
     notes(props) {
       const notes = [];
       props.forEach(prop => prop.conditionalBenefits?.forEach(text => notes.push({ text })));
@@ -310,34 +324,44 @@ export default {
 }
 
 .overview-health {
-  flex: 0 1 190px;
-  max-width: 190px;
+  flex: 0 0 110px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 4px;
-  padding: 0 4px;
+  padding: 1px 6px 3px;
+  text-align: center;
+  cursor: pointer;
+  line-height: 1.1;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
 }
 
-.overview-health ::v-deep .health-bar {
-  min-height: 0 !important;
-  margin: 0 !important;
-  flex-wrap: nowrap;
+.hp-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
-.overview-health ::v-deep .health-bar .name {
-  padding: 0 6px 0 2px !important;
-  font-size: 12px;
+.hp-value {
+  font-size: 17px;
   font-weight: 600;
 }
 
-.overview-health ::v-deep .health-bar .flex {
-  height: 20px !important;
+.hp-total {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.7;
 }
 
-.overview-health ::v-deep .health-bar .value {
-  font-size: 13px !important;
-  line-height: 20px !important;
+.hp-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(128, 128, 128, 0.25);
+  overflow: hidden;
+}
+
+.hp-fill {
+  height: 100%;
 }
 
 .theme--light .overview-health {

@@ -237,3 +237,13 @@
 html.side-panel-open .v-main__wrap {
   margin-right: var(--panel-space, 0);
 }
+
+/* When the toolbar scrolls away the side panel uses the space */
+html.toolbar-hidden .side-panel,
+html.toolbar-hidden .panel-tabs {
+  --panel-top: 28px !important;
+}
+.side-panel .dialog,
+.panel-tabs {
+  transition: top 0.2s ease;
+}

@@ -119,19 +119,19 @@ export default {
 .ability-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  align-items: stretch;
+  gap: 3px;
 }
 
 .ability-box {
-  flex: 1 1 64px;
-  max-width: 96px;
-  min-width: 60px;
+  flex: 0 0 auto;
+  min-width: 58px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-top: 3px solid rgba(128, 128, 128, 0.6);
   border-radius: 4px;
   background: var(--v-card-background, inherit);
   text-align: center;
-  padding: 1px 2px 2px;
+  padding: 0 6px 1px;
   cursor: pointer;
   line-height: 1.1;
   display: flex;
@@ -152,7 +152,8 @@ export default {
 }
 
 .ability-name {
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -169,9 +170,9 @@ export default {
 }
 
 .ability-mod {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 600;
-  line-height: 24px;
+  line-height: 20px;
   color: inherit;
 }
 
