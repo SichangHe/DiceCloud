@@ -5,7 +5,8 @@
     :color="toolbarColor"
     :dark="isDark"
     :light="!isDark"
-    clipped-right
+    hide-on-scroll
+    scroll-threshold="40"
     :extended="$vuetify.breakpoint.smAndUp"
     :tabs="$vuetify.breakpoint.smAndUp"
     extension-height="36"

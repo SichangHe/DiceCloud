@@ -66,17 +66,6 @@
             </div>
           </v-list>
         </v-card>
-      </div>
-      <div class="overview-main">
-        <action-groups
-          :creature-id="creatureId"
-          :only="mode === 'defense' ? ['reaction'] : undefined"
-        />
-      </div>
-      <div
-        v-if="mode !== 'actions'"
-        class="overview-right"
-      >
         <v-card v-if="resources.length">
           <div class="mini-title">
             Resources
@@ -144,6 +133,12 @@
             />
           </v-card-text>
         </v-card>
+      </div>
+      <div class="overview-main">
+        <action-groups
+          :creature-id="creatureId"
+          :only="mode === 'defense' ? ['reaction'] : undefined"
+        />
       </div>
     </div>
   </div>
@@ -307,7 +302,7 @@ export default {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 4px 4px 0;
+  padding: 2px 2px 0;
 }
 
 .overview-abilities {
@@ -315,8 +310,8 @@ export default {
 }
 
 .overview-health {
-  flex: 1 1 200px;
-  max-width: 320px;
+  flex: 0 1 190px;
+  max-width: 190px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 4px;
   padding: 0 4px;
@@ -351,9 +346,9 @@ export default {
 
 .overview-body {
   display: grid;
-  grid-template-columns: minmax(230px, 270px) minmax(0, 1fr) minmax(200px, 260px);
+  grid-template-columns: minmax(230px, 270px) minmax(0, 1fr);
   gap: 4px;
-  padding: 4px;
+  padding: 2px;
   align-items: start;
 }
 
@@ -363,15 +358,6 @@ export default {
 
 .overview-tab {
   container-type: inline-size;
-}
-
-@container (max-width: 1000px) {
-  .overview-body {
-    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
-  }
-  .overview-right {
-    grid-column: 1 / -1;
-  }
 }
 
 @container (max-width: 640px) {

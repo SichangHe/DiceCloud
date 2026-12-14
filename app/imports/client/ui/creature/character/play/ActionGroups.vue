@@ -87,6 +87,10 @@
                 :style="fact.color ? { color: fact.color } : {}"
               >{{ fact.icon }}</v-icon>{{ fact.text }}
             </span>
+            <span
+              v-if="row.item.snippet"
+              class="action-desc"
+            >{{ row.item.snippet }}</span>
           </div>
         </div>
         <div
@@ -119,6 +123,12 @@ import upcastDamage from '/imports/client/ui/creature/character/play/upcast';
 import { damageColor } from '/imports/client/ui/utility/statColors';
 import spellSummary from '/imports/client/ui/properties/components/spells/spellSummary';
 import { schoolColor } from '/imports/client/ui/utility/statColors';
+
+// The start of the description, as plain text
+function snippet(prop) {
+  const text = prop.summary?.value || prop.summary?.text || prop.description?.value || prop.description?.text || '';
+  return text.replace(/[*_#>`]|\[|\]\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+}
 
 // When things can be done, in the order a turn needs them
 const GROUPS = [
@@ -169,6 +179,7 @@ export default {
         const item = {
           ...prop,
           facts: spellSummary(prop).filter(f => f.key !== 'time'),
+          snippet: snippet(prop),
           uses: prop.uses?.value,
         };
         if (needsSlot(prop)) byGroup.get(group.key).slotted.push(item);
@@ -257,9 +268,32 @@ export default {
 
 <style lang="css" scoped>
 .action-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  column-width: 400px;
+  column-gap: 4px;
+}
+
+.action-group {
+  margin-bottom: 4px;
+  break-inside: auto;
+}
+
+.action-group-title,
+.slot-header {
+  break-after: avoid;
+}
+
+.action-row,
+.slot-header {
+  break-inside: avoid;
+}
+
+.action-desc {
+  flex: 1 1 120px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(128, 128, 128, 0.95);
 }
 
 .action-group-title {

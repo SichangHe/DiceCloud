@@ -21,14 +21,13 @@
         class="panel-tab"
         :class="{ active: tab.active }"
         :title="tab.title"
-        @click="tab.active ? popDialogStack() : $store.commit('openStashed', tab.index)"
+        @click="!tab.active && $store.commit('openStashed', tab.index)"
       >
         <span class="panel-tab-name">{{ tab.title }}</span>
         <span
-          v-if="!tab.active"
           class="panel-tab-close"
           title="Close tab"
-          @click.stop="$store.commit('removeStashed', tab.index)"
+          @click.stop="tab.active ? $store.commit('closeCurrentTab') : $store.commit('removeStashed', tab.index)"
         >×</span>
       </button>
     </div>
