@@ -106,6 +106,12 @@ function insertPropertyFromNode(nodeId, root, parentId) {
     collectionMap: { 'libraryNodes': 'creatureProperties' }
   });
 
+  // Move the copied tree onto the creature, under the given parent
+  nodes.forEach(doc => {
+    doc.root = { ...root };
+  });
+  node.parentId = parentId;
+
   // Mark root node as dirty
   node.dirty = true;
 
