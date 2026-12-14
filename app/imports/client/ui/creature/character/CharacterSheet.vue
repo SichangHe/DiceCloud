@@ -33,10 +33,22 @@
           )"
         >
           <v-tab-item>
+            <overview-tab :creature-id="creatureId" />
+          </v-tab-item>
+          <v-tab-item>
             <stats-tab :creature-id="creatureId" />
           </v-tab-item>
           <v-tab-item>
-            <actions-tab :creature-id="creatureId" />
+            <overview-tab
+              :creature-id="creatureId"
+              mode="actions"
+            />
+          </v-tab-item>
+          <v-tab-item>
+            <overview-tab
+              :creature-id="creatureId"
+              mode="defense"
+            />
           </v-tab-item>
           <v-tab-item v-if="!creature.settings.hideSpellsTab">
             <spells-tab :creature-id="creatureId" />
@@ -81,12 +93,20 @@
       )"
     >
       <v-btn>
+        <span>Play</span>
+        <v-icon>mdi-view-dashboard</v-icon>
+      </v-btn>
+      <v-btn>
         <span>Stats</span>
         <v-icon>mdi-chart-box</v-icon>
       </v-btn>
       <v-btn>
         <span>Actions</span>
         <v-icon>mdi-lightning-bolt</v-icon>
+      </v-btn>
+      <v-btn>
+        <span>Defense</span>
+        <v-icon>mdi-shield</v-icon>
       </v-btn>
       <v-btn v-if="!creature.settings.hideSpellsTab">
         <span>Spells</span>
@@ -130,14 +150,14 @@ import TreeTab from '/imports/client/ui/creature/character/characterSheetTabs/Tr
 import { assertEditPermission } from '/imports/api/creature/creatures/creaturePermissions';
 import { snackbar } from '/imports/client/ui/components/snackbars/SnackbarQueue';
 import CharacterSheetFab from '/imports/client/ui/creature/character/CharacterSheetFab.vue';
-import ActionsTab from '/imports/client/ui/creature/character/characterSheetTabs/ActionsTab.vue';
+import OverviewTab from '/imports/client/ui/creature/character/characterSheetTabs/OverviewTab.vue';
 import CreatureLogs from '/imports/api/creature/log/CreatureLogs';
 
 export default {
   components: {
     StatsTab,
     FeaturesTab,
-    ActionsTab,
+    OverviewTab,
     SpellsTab,
     InventoryTab,
     CharacterTab,

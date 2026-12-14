@@ -1,10 +1,11 @@
 <template>
   <div
     class="dialog-stack"
+    :class="{'side-panel-stack': sidePanel}"
   >
     <transition name="backdrop-fade">
       <div
-        v-if="dialogs.length"
+        v-if="dialogs.length && !sidePanel"
         class="backdrop"
         @click="backdropClicked"
       />
@@ -12,7 +13,7 @@
     <transition-group
       name="dialog-list"
       class="dialog-transition-group"
-      :class="{shake}"
+      :class="{shake, 'side-panel': sidePanel}"
       tag="div"
       @enter="enter"
       @leave="leave"
@@ -77,7 +78,19 @@
       hiddenElements: [],
       shake: false,
       leavingPromise: undefined,
+      // On wide screens dialogs open as a panel on the right that leaves the
+      // sheet usable, instead of a modal over everything
+      sidePanel: false,
     }},
+    mounted() {
+      this.wideQuery = window.matchMedia('(min-width: 960px)');
+      this.sidePanel = this.wideQuery.matches;
+      this.onWideChange = e => { this.sidePanel = e.matches };
+      this.wideQuery.addEventListener('change', this.onWideChange);
+    },
+    beforeDestroy() {
+      this.wideQuery?.removeEventListener('change', this.onWideChange);
+    },
     computed: {
       dialogs(){
         return this.$store.state.dialogStack.dialogs;
@@ -86,6 +99,7 @@
     watch: {
       async dialogs(newDialogs) {
         const el = document.documentElement;
+        if (this.sidePanel) return;
         if (newDialogs.length) {
           this.top = el.scrollTop;
           if (el.scrollHeight > el.clientHeight){
@@ -130,6 +144,10 @@
         const length = this.$store.state.dialogStack.dialogs.length;
         if (index >= length) return;
         const num = length - 1;
+        if (this.sidePanel) {
+          const right = (num - index) * OFFSET;
+          return `right: ${right}px;${index < num ? ' filter: brightness(0.7);': ''}`;
+        }
         const left = (num - index) * -OFFSET;
         const top = (num - index) * -OFFSET;
         return `left: calc(${left}px + 50%); top: calc(${top}px + 50%);${index < num ? ' filter: brightness(0.7);': ''}`;
@@ -376,5 +394,25 @@
   .dialog > * {
     height: 100%;
     width: 100%;
+  }
+
+  /* Side panel layout for wide screens */
+  .dialog-stack.side-panel-stack {
+    padding: 0;
+  }
+  .side-panel .dialog,
+  .side-panel .unsized-dialog {
+    top: 0;
+    bottom: 0;
+    left: auto;
+    max-height: none;
+    width: min(560px, 45vw);
+    transform: none;
+    border-radius: 0;
+  }
+  .side-panel .unsized-dialog {
+    height: auto;
+    top: 48px;
+    bottom: auto;
   }
 </style>
