@@ -154,9 +154,6 @@ export function reifyNodeReferences(nodes, visitedRefs = new Set(), depth = 0) {
     try {
       referencedNode = fetchDocByRef(node.ref);
       referencedNode.tags = union(node.tags, referencedNode.tags);
-      // The referenced node takes the place of the reference node in the tree
-      referencedNode.parentId = node.parentId;
-      referencedNode.root = node.root;
       // We are definitely replacing this node, so add it to the list
       visitedRefs.add(node._id);
     } catch (e) {
@@ -171,6 +168,11 @@ export function reifyNodeReferences(nodes, visitedRefs = new Set(), depth = 0) {
     }, {
       sort: { left: 1 },
     }).fetch();
+
+    // The referenced node takes the place of the reference node in the tree,
+    // set this after the descendants are found using its library position
+    referencedNode.parentId = node.parentId;
+    referencedNode.root = node.root;
 
     // We are adding the referenced node and its descendants
     let addedNodes = [referencedNode, ...descendants];
