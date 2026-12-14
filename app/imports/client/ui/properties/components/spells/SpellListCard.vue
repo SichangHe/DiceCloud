@@ -86,13 +86,17 @@ export default {
   meteor: {
     // The slot that new spells for this list go into
     spellSlot() {
-      return CreatureProperties.findOne({
+      const slots = CreatureProperties.find({
         ...getFilter.descendants(this.model),
         type: 'propertySlot',
         slotType: 'spell',
         removed: { $ne: true },
         inactive: { $ne: true },
-      }, { sort: { left: 1 } });
+      }, { sort: { left: 1 } }).fetch();
+      // Prefer a slot with room, and leveled spells over cantrips
+      const hasRoom = slot => !slot.quantityExpected?.value || slot.spaceLeft > 0;
+      return slots.find(s => hasRoom(s) && !/cantrip/i.test(s.name))
+        || slots.find(hasRoom) || slots[0];
     },
     spells() {
       let filter = {

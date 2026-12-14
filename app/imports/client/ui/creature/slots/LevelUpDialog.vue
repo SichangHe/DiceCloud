@@ -187,8 +187,7 @@ import LibraryNodes from '/imports/api/library/LibraryNodes';
 import DialogBase from '/imports/client/ui/dialogStack/DialogBase.vue';
 import TreeNodeView from '/imports/client/ui/properties/treeNodeViews/TreeNodeView.vue';
 import PropertyDescription from '/imports/client/ui/properties/viewers/shared/PropertyDescription.vue'
-import resolve from '/imports/parser/resolve';
-import { prettifyParseError, parse } from '/imports/parser/parser';
+import checkCondition from '/imports/client/ui/creature/slots/slotFillerCondition';
 import Libraries from '/imports/api/library/Libraries';
 import LibraryNodeExpansionContent from '/imports/client/ui/library/LibraryNodeExpansionContent.vue';
 import PropertyTags from '/imports/client/ui/properties/viewers/shared/PropertyTags.vue';
@@ -224,6 +223,7 @@ export default {
       searchValue: undefined,
       showDisabled: false,
       disabledNodeCount: undefined,
+      conditionResults: {},
     }
   },
   reactiveProvide: {
@@ -430,25 +430,10 @@ export default {
           node.level = node.cache.node.level;
         }
         if (node.slotFillerCondition) {
-          try {
-            let parseNode = parse(node.slotFillerCondition);
-            const { result: resultNode } = resolve('reduce', parseNode, this.variables);
-            if (resultNode?.parseType === 'constant') {
-              if (!resultNode.value) {
-                node._disabledBySlotFillerCondition = true;
-                node._conditionError = node.slotFillerConditionNote || node.slotFillerCondition;
-                disabledNodeCount += 1;
-              }
-            } else {
-              node._disabledBySlotFillerCondition = true;
-              node._conditionError = node.slotFillerConditionNote || toString(resultNode);
-              disabledNodeCount += 1;
-            }
-          } catch (e) {
-            console.warn(e);
-            let error = prettifyParseError(e);
+          const check = checkCondition(this, node.slotFillerCondition, this.variables);
+          if (check && !check.ok) {
             node._disabledBySlotFillerCondition = true;
-            node._conditionError = 'Condition error: ' + error;
+            node._conditionError = node.slotFillerConditionNote || check.error;
             disabledNodeCount += 1;
           }
         }
@@ -475,4 +460,3 @@ export default {
   opacity: 0.7;
 }
 </style>
-resolveimport { toString } from '/imports/parser/toString';
