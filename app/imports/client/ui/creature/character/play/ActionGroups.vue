@@ -21,7 +21,7 @@
           :key="row.key"
           class="slot-header"
         >
-          <span class="slot-header-name">{{ row.slot.extra ? `${row.slot.name}, free level ${row.slot.level} cast` : `Level ${row.slot.level} slots` }}</span>
+          <span class="slot-header-name">{{ row.slot.extra ? `${row.slot.name} free cast` : `Level ${row.slot.level} slots` }}</span>
           <span
             v-for="n in row.slot.total"
             :key="n"
@@ -98,10 +98,13 @@
           class="action-uses"
           :title="`${row.item.usesLeft} of ${row.item.uses} uses left`"
         >
-          {{ row.item.usesLeft }}/{{ row.item.uses }}
-          <div class="action-uses-reset">
-            {{ resetName(row.item.reset) }}
-          </div>
+          <span
+            v-for="n in row.item.uses"
+            :key="n"
+            class="slot-pip"
+            :class="{ filled: n <= row.item.usesLeft }"
+          />
+          <span class="slot-header-count">{{ row.item.usesLeft }}/{{ row.item.uses }}<template v-if="row.item.reset"> per {{ resetName(row.item.reset) }}</template></span>
         </div>
         </div>
       </template>
@@ -336,16 +339,19 @@ export default {
 }
 
 .slot-pip {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
+  margin: 0 2px;
   border-radius: 50%;
-  border: 1.5px dashed rgba(128, 128, 128, 0.6);
+  border: 2px solid rgba(128, 128, 128, 0.7);
+  background: transparent;
 }
 
-/* An available slot is a bold ring */
+/* Available: a solid dot inside its own ring */
 .slot-pip.filled {
-  border: 3.5px solid #673ab7;
-  box-shadow: 0 0 0 1px rgba(103, 58, 183, 0.25);
+  border: none;
+  background: #673ab7;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #673ab7;
 }
 
 .slot-header-count {
@@ -422,10 +428,10 @@ export default {
 }
 
 .action-uses {
-  text-align: right;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
   flex-shrink: 0;
 }
 

@@ -121,14 +121,29 @@ export default {
       return { _id: log._id, title, lines };
     },
   },
+  watch: {
+    // Expanding makes it bigger, keep it all on screen
+    drawer() {
+      this.$nextTick(() => this.clamp());
+    },
+  },
   mounted() {
     this.clamp();
+    this.onResize = () => this.clamp();
+    window.addEventListener('resize', this.onResize);
+  },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.onResize);
   },
   methods: {
     clamp() {
-      const width = this.drawer ? 380 : 260;
-      this.pos.x = Math.max(0, Math.min(window.innerWidth - width, this.pos.x));
-      this.pos.y = Math.max(0, Math.min(window.innerHeight - 60, this.pos.y));
+      const rect = this.$el?.getBoundingClientRect?.();
+      const width = rect?.width || (this.drawer ? 380 : 260);
+      const height = rect?.height || 60;
+      this.pos = {
+        x: Math.max(0, Math.min(window.innerWidth - width, this.pos.x)),
+        y: Math.max(0, Math.min(window.innerHeight - height, this.pos.y)),
+      };
     },
     startDrag(event) {
       const start = { x: event.clientX - this.pos.x, y: event.clientY - this.pos.y };
