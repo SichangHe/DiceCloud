@@ -3,6 +3,10 @@
  * local character computation. See staticMode.js.
  */
 import STATIC_MODE from '/imports/constants/STATIC_MODE';
+import getSlotFillFilter from '/imports/api/creature/creatureProperties/methods/getSlotFillFilter';
+import escapeRegex from '/imports/api/utility/escapeRegex';
+import { Tracker } from 'meteor/tracker';
+import { EJSON } from 'meteor/ejson';
 import migrateApiCreature from '/imports/migrations/apiCreature/migrateApiCreature';
 import { rebuildNestedSets } from '/imports/api/parenting/parentingFunctions';
 import { LOCAL_USER_ID, setSubscribeHandler } from '/imports/client/static/staticMode';
@@ -152,6 +156,34 @@ function ensureLocalUser() {
   }
 }
 
+// The server works out which library nodes can fill a slot and shares the
+// filter with the subscriber, do the same with the local libraries
+function publishFillerFilter(name, [slotId, searchTerm, isDummySlot], handle) {
+  const computation = Tracker.autorun(() => {
+    const slot = isDummySlot ? LibraryNodes.findOne(slotId) : CreatureProperties.findOne(slotId);
+    if (!slot) return;
+    // Every library shipped with the site is available
+    const libraryIds = [...subscribedLibraryIds];
+    const filter = getSlotFillFilter({ slot, libraryIds });
+    if (name === 'slotFillers') {
+      if (searchTerm) {
+        if (!filter.$and) filter.$and = [];
+        filter.$and.push({
+          $or: [
+            { name: { $regex: escapeRegex(searchTerm), '$options': 'i' } },
+            { libraryTags: searchTerm },
+          ],
+        });
+      } else {
+        delete filter.name;
+      }
+    }
+    handle.setData('countAll', LibraryNodes.find(filter).count());
+    handle.setData('libraryNodeFilter', EJSON.stringify(filter));
+  });
+  handle.onStop(() => computation.stop());
+}
+
 const subscribedLibraryIds = new Set();
 export const libraryStatus = new ReactiveVar('loading');
 
@@ -201,6 +233,10 @@ if (STATIC_MODE) {
 
   // Mirror the server side effects of publications
   setSubscribeHandler((name, args, handle) => {
+    if (name === 'slotFillers' || name === 'classFillers') {
+      publishFillerFilter(name, args, handle);
+      return;
+    }
     if (name === 'singleCharacter' && args[0]) {
       const creatureId = args[0];
       loadCreature(creatureId, handle);

@@ -1,3 +1,4 @@
+import { ReactiveVar } from 'meteor/reactive-var';
 /**
  * Backend-free mode.
  *
@@ -103,7 +104,12 @@ if (STATIC_MODE) {
     if (typeof callbacks === 'function') callbacks = { onReady: callbacks };
     else if (!callbacks || typeof callbacks !== 'object' || !(callbacks.onReady || callbacks.onStop)) callbacks = {};
     const stopCallbacks = [];
+    // Publications can share extra data with the subscriber, e.g. a filter
+    const dataVars = {};
+    const dataVar = key => dataVars[key] || (dataVars[key] = new ReactiveVar(undefined));
     const handle = {
+      data: key => dataVar(key).get(),
+      setData: (key, value) => dataVar(key).set(value),
       subscriptionId: Random.id(),
       ready: () => true,
       stop() {
