@@ -7,14 +7,24 @@ import { writeFileSync, readFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 // --full: keep referenced libraries whole and subscribe to them too
 const full = args.includes('--full');
-const [out, ...ids] = args.filter(a => a !== '--full');
-if (!out || !ids.length) {
+// --collection <id>: also fetch every library in a library collection
+// (dicecloud.com only lists those to signed-in users: set DICECLOUD_TOKEN to a
+// login token, e.g. Meteor.loginToken from a signed-in browser's localStorage)
+const collectionIds = [];
+const rest = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--full') continue;
+  if (args[i] === '--collection') collectionIds.push(args[++i]);
+  else rest.push(args[i]);
+}
+const [out, ...ids] = rest;
+if (!out || !(ids.length || collectionIds.length)) {
   console.error('Usage: node tools/fetch-library.mjs <outFile> <libraryId>...');
   process.exit(1);
 }
 const fields = JSON.parse(readFileSync(new URL('./library-node-keys.json', import.meta.url)));
 const ws = new WebSocket('wss://dicecloud.com/websocket');
-const docs = { libraries: new Map(), libraryNodes: new Map() };
+const docs = { libraries: new Map(), libraryNodes: new Map(), libraryCollections: new Map() };
 let n = 0;
 const pending = new Map();
 const send = m => ws.send(JSON.stringify(m));
@@ -57,7 +67,32 @@ ws.onmessage = ev => {
   if (m.msg === 'connected') run().catch(e => { console.error(e); process.exit(1); });
 };
 
+async function login(token) {
+  return new Promise((resolve, reject) => {
+    const id = 'login';
+    const handler = ev => {
+      const m = JSON.parse(ev.data);
+      if (m.msg !== 'result' || m.id !== id) return;
+      ws.removeEventListener('message', handler);
+      m.error ? reject(new Error(m.error.reason || 'login failed')) : resolve();
+    };
+    ws.addEventListener('message', handler);
+    send({ msg: 'method', id, method: 'login', params: [{ resume: token }] });
+  });
+}
+
 async function run() {
+  if (process.env.DICECLOUD_TOKEN) {
+    await login(process.env.DICECLOUD_TOKEN);
+    console.error('logged in');
+  }
+  for (const collectionId of collectionIds) {
+    await sub('libraryCollection', [collectionId]);
+    const collection = docs.libraryCollections.get(collectionId);
+    if (!collection) throw new Error(`collection ${collectionId} not visible; is DICECLOUD_TOKEN set?`);
+    console.error(`collection ${collection.name}: ${collection.libraries.length} libraries`);
+    collection.libraries.forEach(id => ids.includes(id) || ids.push(id));
+  }
   for (const id of ids) {
     await sub('library', [id]);
     await sub('libraryNodes', [id, fields]);

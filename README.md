@@ -66,6 +66,39 @@ You should see this:
 => App running at: http://localhost:3000/
 ```
 
+### Libraries (rules content)
+
+DiceCloud's rules live in shared libraries on dicecloud.com, which a fresh
+local instance does not have. This fork ships them in `libraries/`: the DiceCloud 5th Edition SRD and both
+Libraries of Vexus collections, 5e2014 and 5e2024, plus every library they
+reference. At startup the server loads every file listed in
+`libraries/index.json` into the database, creates the two collections, and
+subscribes every user to them. Set `LIBRARY_DIR` to load them from another
+folder.
+
+To refresh them, or add other public libraries by id (the last part of a
+`https://dicecloud.com/library/<id>` link):
+
+```
+node tools/fetch-library.mjs --full /tmp/libs.json hAQmc87ty6DbWwZ42 [moreIds...]
+python3 tools/split-libraries.py /tmp/libs.json libraries
+```
+
+Single libraries need no account. dicecloud.com only lists a collection's
+libraries to signed-in users, so for `--collection <id>` set
+`DICECLOUD_TOKEN` to a login token: the `Meteor.loginToken` value in the
+browser's local storage for dicecloud.com while signed in. The tool only reads.
+dicecloud.com still serves the older tree format, which the tool converts to
+this version's nested sets.
+
+### Apple Silicon Macs
+
+The Vuetify loader package compiles `node-sass` 4, which needs Python 2 on
+the `PATH` as `python2` (there is no prebuilt arm64 binary). Build Python
+2.7.18 from source (its `configure` needs `arm64` added to the
+`/usr/bin/arch` cases) or use any other Python 2, put it first on the `PATH`,
+then run `meteor` as usual. Linux x64 needs nothing extra.
+
 Environmental Variables
 -----------------------
 

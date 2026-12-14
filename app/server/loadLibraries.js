@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import Libraries from '/imports/api/library/Libraries';
 import LibraryNodes from '/imports/api/library/LibraryNodes';
+import LibraryCollections from '/imports/api/library/LibraryCollections';
 
 function libraryDir() {
   if (process.env.LIBRARY_DIR) return process.env.LIBRARY_DIR;
@@ -21,11 +22,13 @@ Meteor.startup(async () => {
     console.log(`No libraries to load: ${indexFile} not found`);
     return;
   }
-  const { files } = JSON.parse(fs.readFileSync(indexFile, 'utf8'));
+  const { files, collections = [] } = JSON.parse(fs.readFileSync(indexFile, 'utf8'));
   const subscribeIds = [];
+  // Libraries also reachable from a collection need no direct subscription
+  const inCollection = new Set(collections.flatMap(c => c.libraries));
   for (const file of files) {
     const data = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-    for (const lib of data.libraries) subscribeIds.push(lib._id);
+    for (const lib of data.libraries) if (!inCollection.has(lib._id)) subscribeIds.push(lib._id);
     for (const lib of [...data.libraries, ...data.referencedLibraries || []]) {
       const { _id, ...fields } = lib;
       await Libraries.rawCollection().updateOne({ _id }, { $set: { ...fields, public: true } }, { upsert: true });
@@ -38,11 +41,21 @@ Meteor.startup(async () => {
     }
     console.log(`Loaded ${data.libraryNodes.length} library nodes from ${file}`);
   }
+  for (const { _id, ...fields } of collections) {
+    await LibraryCollections.rawCollection().updateOne({ _id }, {
+      $set: { ...fields, public: true, showInMarket: true },
+      $setOnInsert: { owner: 'dicecloud.com', readers: [], writers: [] },
+    }, { upsert: true });
+  }
+  const collectionIds = collections.map(c => c._id);
   // Subscribe every user, including new ones, to the loaded libraries
   Meteor.users.find({}, { fields: { _id: 1 } }).observeChanges({
     added(userId) {
       Meteor.users.rawCollection().updateOne({ _id: userId }, {
-        $addToSet: { subscribedLibraries: { $each: subscribeIds } },
+        $addToSet: {
+          subscribedLibraries: { $each: subscribeIds },
+          subscribedLibraryCollections: { $each: collectionIds },
+        },
       });
     },
   });
