@@ -158,10 +158,7 @@
             Stats
           </v-tab>
           <v-tab>
-            Actions
-          </v-tab>
-          <v-tab>
-            Defense
+            Fight
           </v-tab>
           <v-tab v-if="!creature.settings.hideSpellsTab">
             Spells

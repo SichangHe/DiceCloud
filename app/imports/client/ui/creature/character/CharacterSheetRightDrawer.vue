@@ -22,7 +22,7 @@
           @click="drawer = false"
         >
           <v-icon small>
-            mdi-chevron-down
+            mdi-chevron-up
           </v-icon>
         </v-btn>
       </div>
@@ -56,10 +56,10 @@ export default {
 <style lang="css" scoped>
 .floating-log {
   position: fixed !important;
-  left: 8px;
-  bottom: 8px;
-  width: 266px;
-  height: min(420px, 55vh);
+  right: 8px;
+  top: 92px;
+  width: 380px;
+  height: calc(100vh - 100px);
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -91,7 +91,7 @@ export default {
 
 .log-slide-enter,
 .log-slide-leave-to {
-  transform: translateY(24px);
+  transform: translateY(-24px);
   opacity: 0;
 }
 </style>

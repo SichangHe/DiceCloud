@@ -247,3 +247,49 @@ html.toolbar-hidden .panel-tabs {
 .panel-tabs {
   transition: top 0.2s ease;
 }
+
+/* Quick tab switches */
+.v-window-x-transition-enter-active,
+.v-window-x-transition-leave-active,
+.v-window-x-reverse-transition-enter-active,
+.v-window-x-reverse-transition-leave-active,
+.v-window__container--is-active {
+  transition-duration: 30ms !important;
+}
+
+/* Tight property details in the side panel */
+.side-panel .dialog .v-card__text,
+.side-panel .dialog .card-raised-background {
+  padding: 4px 8px !important;
+}
+.side-panel .dialog .row {
+  margin: 0 -2px !important;
+}
+.side-panel .dialog .col,
+.side-panel .dialog [class*="col-"] {
+  padding: 7px 2px 0 !important;
+  margin-bottom: 0 !important;
+}
+.side-panel .dialog fieldset {
+  padding: 6px 6px 3px !important;
+}
+.side-panel .dialog .text-body-1 {
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+}
+.side-panel .dialog .text-h4 {
+  font-size: 18px !important;
+  line-height: 1.3 !important;
+}
+.side-panel .dialog .v-toolbar__content {
+  height: 40px !important;
+}
+.side-panel .dialog .v-toolbar {
+  height: 40px !important;
+}
+.side-panel .dialog p {
+  margin-bottom: 6px;
+}
+.side-panel .dialog .ma-3 {
+  margin: 4px !important;
+}

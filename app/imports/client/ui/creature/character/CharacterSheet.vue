@@ -44,12 +44,6 @@
               mode="actions"
             />
           </v-tab-item>
-          <v-tab-item>
-            <overview-tab
-              :creature-id="creatureId"
-              mode="defense"
-            />
-          </v-tab-item>
           <v-tab-item v-if="!creature.settings.hideSpellsTab">
             <spells-tab :creature-id="creatureId" />
           </v-tab-item>
@@ -101,12 +95,8 @@
         <v-icon>mdi-chart-box</v-icon>
       </v-btn>
       <v-btn>
-        <span>Actions</span>
-        <v-icon>mdi-lightning-bolt</v-icon>
-      </v-btn>
-      <v-btn>
-        <span>Defense</span>
-        <v-icon>mdi-shield</v-icon>
+        <span>Fight</span>
+        <v-icon>mdi-sword-cross</v-icon>
       </v-btn>
       <v-btn v-if="!creature.settings.hideSpellsTab">
         <span>Spells</span>
