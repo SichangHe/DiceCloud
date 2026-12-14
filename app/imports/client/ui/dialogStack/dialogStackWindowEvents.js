@@ -28,17 +28,24 @@ if (window) {
 // the click itself opened something
 if (window) {
   let topAtPress;
+  let pressTarget;
+  const KEEP_OPEN = '.dialog-stack, .v-menu__content, .v-dialog__content, .v-snack, .v-navigation-drawer, .log-bubble';
   const topId = () => {
     const dialogs = store.state.dialogStack.dialogs;
     return dialogs[dialogs.length - 1]?._id;
   };
-  window.addEventListener('mousedown', () => { topAtPress = topId(); }, true);
+  window.addEventListener('mousedown', event => {
+    topAtPress = topId();
+    pressTarget = event.target;
+  }, true);
   window.addEventListener('click', event => {
     const state = store.state.dialogStack;
     if (!state.sidePanel || !state.dialogs.length) return;
     const target = event.target;
     if (!(target instanceof Element) || !target.isConnected) return;
-    if (target.closest('.dialog-stack, .v-menu__content, .v-dialog__content, .v-snack, .v-navigation-drawer')) return;
+    if (target.closest(KEEP_OPEN)) return;
+    // A drag that started inside, e.g. moving the log, isn't a click outside
+    if (pressTarget instanceof Element && pressTarget.closest(KEEP_OPEN)) return;
     if (topId() !== topAtPress) return;
     const top = state.dialogs[state.dialogs.length - 1];
     if (top?.data?.noBackdropClose) return;

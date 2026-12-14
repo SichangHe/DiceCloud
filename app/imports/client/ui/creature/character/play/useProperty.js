@@ -16,10 +16,23 @@ export function spellSlots(creatureId) {
   }, { sort: { 'spellSlotLevel.value': 1, left: 1 } }).fetch()
     .filter(slot => slot.total > 0)
     .map(slot => ({ ...slot, level: Number(slot.spellSlotLevel?.value) || 0 }))
-    // One slot pool per level, some libraries define a level more than once
-    .filter((slot, index, slots) => slots.findIndex(s =>
-      s.level === slot.level && (s.total > slot.total || (s.total === slot.total && slots.indexOf(s) < index))
-    ) === -1);
+    // The biggest pool per level is the regular one, others, like a feat's
+    // free cast, only work for the spells next to them
+    .map((slot, index, slots) => ({
+      ...slot,
+      extra: slots.findIndex(s =>
+        s.level === slot.level && (s.total > slot.total || (s.total === slot.total && slots.indexOf(s) < index))
+      ) !== -1,
+    }));
+}
+
+// Whether a slot can cast a spell: regular slots cast any spell of their
+// level or lower, extra pools only the spells under the same parent
+export function slotFits(slot, spell) {
+  if (spell.level > slot.level) return false;
+  if (!slot.extra) return true;
+  const parent = CreatureProperties.findOne(slot.parentId, { fields: { left: 1, right: 1, root: 1 } });
+  return !!parent && parent.root?.id === spell.root?.id && parent.left < spell.left && spell.right < parent.right;
 }
 
 // Whether a spell needs a slot to be cast
@@ -35,7 +48,7 @@ export default function useProperty({ prop, creatureId, $store, elementId, slotI
   let promise;
   if (prop.type === 'spell') {
     if (needsSlot(prop) && !slotId && !ritual) {
-      slotId = spellSlots(creatureId).find(s => s.level >= prop.level && s.value > 0)?._id;
+      slotId = spellSlots(creatureId).find(s => !s.extra && s.level >= prop.level && s.value > 0)?._id;
     }
     const withoutSpellSlot = !ritual && !needsSlot(prop);
     promise = doAction({

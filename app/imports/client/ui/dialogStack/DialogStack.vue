@@ -172,7 +172,10 @@
       async dialogs(newDialogs) {
         const el = document.documentElement;
         this.updatePageSpace();
-        if (this.sidePanel) return;
+        if (this.sidePanel) {
+          this.highlightSource();
+          return;
+        }
         if (newDialogs.length) {
           this.top = el.scrollTop;
           if (el.scrollHeight > el.clientHeight){
@@ -237,6 +240,19 @@
           return document.querySelector(`.v-window-item--active [data-id='${elementId}']`)
             ?? document.querySelector(`[data-id='${elementId}']`);
         }
+      },
+      // Mark what the panel shows, and bring it into view if the panel pushed
+      // it away
+      async highlightSource() {
+        document.querySelectorAll('.panel-source').forEach(el => el.classList.remove('panel-source'));
+        const top = this.dialogs[0];
+        if (!top?.elementId) return;
+        await timeout(60);
+        const el = [...document.querySelectorAll(`[data-id='${CSS.escape(top.elementId)}']`)]
+          .find(e => !e.closest('.dialog-stack'));
+        if (!el) return;
+        el.classList.add('panel-source');
+        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       },
       updatePageSpace() {
         if (typeof document === 'undefined') return;

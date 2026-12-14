@@ -9,8 +9,9 @@
   >
     <div
       class="log-bubble-bar"
-      title="Drag to move"
+      title="Drag to move, double click to expand or shrink"
       @mousedown="startDrag"
+      @dblclick="drawer = !drawer"
     >
       <v-icon
         small
@@ -183,6 +184,28 @@ export default {
 .log-bubble-content {
   flex: 1 1 auto;
   min-height: 0;
+}
+
+/* A slim roll input */
+.log-bubble-content ::v-deep .v-card:last-child {
+  box-shadow: none !important;
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 0 !important;
+}
+.log-bubble-content ::v-deep .v-text-field {
+  margin: 0 !important;
+  padding: 4px 8px 2px !important;
+  font-size: 13px;
+}
+.log-bubble-content ::v-deep .v-text-field .v-input__slot {
+  min-height: 28px;
+}
+.log-bubble-content ::v-deep .v-text-field .v-messages {
+  font-size: 11px;
+  min-height: 0;
+}
+.log-bubble-content ::v-deep .card-raised-background {
+  padding: 6px !important;
 }
 
 .log-latest {

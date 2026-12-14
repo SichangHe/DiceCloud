@@ -145,6 +145,41 @@
         </v-card>
       </div>
       <div class="overview-main">
+        <v-card
+          v-if="mode === 'actions' && resources.length"
+          class="fight-resources"
+        >
+          <div
+            v-for="resource in resources"
+            :key="resource._id"
+            class="resource-row"
+            :data-id="resource._id"
+            @click="clickProperty({_id: resource._id})"
+          >
+            <span class="resource-name">{{ resource.name }}</span>
+            <button
+              class="resource-step"
+              :disabled="!context.editPermission || resource.value <= 0"
+              title="Spend one"
+              @click.stop="incrementChange(resource._id, { type: 'increment', value: -1 })"
+            >
+              <v-icon small>
+                mdi-minus
+              </v-icon>
+            </button>
+            <span class="resource-value">{{ resource.value }}<span class="resource-total">/{{ resource.total }}</span></span>
+            <button
+              class="resource-step"
+              :disabled="!context.editPermission || resource.value >= resource.total"
+              title="Regain one"
+              @click.stop="incrementChange(resource._id, { type: 'increment', value: 1 })"
+            >
+              <v-icon small>
+                mdi-plus
+              </v-icon>
+            </button>
+          </div>
+        </v-card>
         <action-groups
           :creature-id="creatureId"
           :only="mode === 'defense' ? ['reaction'] : undefined"
@@ -397,6 +432,16 @@ export default {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+
+.fight-resources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.fight-resources .resource-row {
+  border-top: none;
+  border-right: 1px solid rgba(128, 128, 128, 0.2);
 }
 
 .mini-title {

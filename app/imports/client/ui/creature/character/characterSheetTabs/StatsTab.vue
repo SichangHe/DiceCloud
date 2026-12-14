@@ -9,19 +9,14 @@
         :abilities="properties.attribute.ability || []"
         :stats="headlineStats"
         @click-property="clickProperty"
-      />
-      <v-card
-        v-if="properties.attribute.healthBar && properties.attribute.healthBar.length"
-        class="stats-header-health px-2 py-1"
       >
-        <health-bar
-          v-for="healthBar in properties.attribute.healthBar"
+        <hp-box
+          v-for="healthBar in properties.attribute.healthBar || []"
           :key="healthBar._id"
           :model="healthBar"
-          @change="({ type, value }) => incrementChange(healthBar._id, { type, value })"
           @click="clickProperty({_id: healthBar._id})"
         />
-      </v-card>
+      </ability-strip>
     </div>
 
     <column-layout>
@@ -343,6 +338,7 @@
 import Creatures from '/imports/api/creature/creatures/Creatures';
 import softRemoveProperty from '/imports/api/creature/creatureProperties/methods/softRemoveProperty';
 import HealthBar from '/imports/client/ui/properties/components/attributes/HealthBar.vue';
+import HpBox from '/imports/client/ui/creature/character/play/HpBox.vue';
 import AbilityStrip from '/imports/client/ui/properties/components/attributes/AbilityStrip.vue';
 import ColumnLayout from '/imports/client/ui/components/ColumnLayout.vue';
 import DamageMultiplierCard from '/imports/client/ui/properties/components/damageMultipliers/DamageMultiplierCard.vue';
@@ -436,6 +432,7 @@ export default {
     RestButton,
     BuffListItem,
     AbilityStrip,
+    HpBox,
     ColumnLayout,
     DamageMultiplierCard,
     HitDiceListTile,

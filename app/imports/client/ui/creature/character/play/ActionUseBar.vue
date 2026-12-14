@@ -17,7 +17,7 @@
         :title="`${slot.value} of ${slot.total} level ${slot.level} slots left`"
         @click="use({ slotId: slot._id, elementId: `panel-cast-${slot._id}` })"
       >
-        Level {{ slot.level }} <span class="slot-left">{{ slot.value }}/{{ slot.total }}</span>
+        {{ slot.extra ? slot.name : `Level ${slot.level}` }} <span class="slot-left">{{ slot.value }}/{{ slot.total }}</span>
       </v-btn>
       <v-btn
         v-if="prop.ritual"
@@ -47,7 +47,7 @@
 <script lang="js">
 import CreatureProperties from '/imports/api/creature/creatureProperties/CreatureProperties';
 import { assertEditPermission } from '/imports/api/creature/creatures/creaturePermissions';
-import useProperty, { spellSlots, needsSlot } from '/imports/client/ui/creature/character/play/useProperty';
+import useProperty, { spellSlots, needsSlot, slotFits } from '/imports/client/ui/creature/character/play/useProperty';
 
 /** Buttons to use an action or cast a spell at any slot level from its panel */
 export default {
@@ -70,7 +70,7 @@ export default {
     slotChoices() {
       const prop = CreatureProperties.findOne(this.propId);
       if (!prop || !needsSlot(prop)) return [];
-      return spellSlots(prop.root.id).filter(slot => slot.level >= prop.level);
+      return spellSlots(prop.root.id).filter(slot => slotFits(slot, prop));
     },
   },
   methods: {

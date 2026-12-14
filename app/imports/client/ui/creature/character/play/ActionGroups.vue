@@ -21,14 +21,14 @@
           :key="row.key"
           class="slot-header"
         >
-          <span class="slot-header-name">Level {{ row.slot.level }} slots</span>
+          <span class="slot-header-name">{{ row.slot.extra ? `${row.slot.name}, free level ${row.slot.level} cast` : `Level ${row.slot.level} slots` }}</span>
           <span
             v-for="n in row.slot.total"
             :key="n"
             class="slot-pip"
             :class="{ filled: n <= row.slot.value }"
           />
-          <span class="slot-header-count">{{ row.slot.value }}/{{ row.slot.total }}</span>
+          <span class="slot-header-count">{{ row.slot.value }}/{{ row.slot.total }}<template v-if="row.slot.reset"> per {{ resetName(row.slot.reset) }}</template></span>
         </div>
         <div
           v-else
@@ -118,7 +118,7 @@
 <script lang="js">
 import CreatureProperties from '/imports/api/creature/creatureProperties/CreatureProperties';
 import { getFilter } from '/imports/api/parenting/parentingFunctions';
-import useProperty, { spellSlots, needsSlot } from '/imports/client/ui/creature/character/play/useProperty';
+import useProperty, { spellSlots, needsSlot, slotFits } from '/imports/client/ui/creature/character/play/useProperty';
 import upcastDamage from '/imports/client/ui/creature/character/play/upcast';
 import { damageColor } from '/imports/client/ui/utility/statColors';
 import spellSummary from '/imports/client/ui/properties/components/spells/spellSummary';
@@ -195,13 +195,13 @@ export default {
         // Then each slot level, with every spell that can be cast with it
         for (const slot of slots) {
           const spells = group.slotted
-            .filter(spell => spell.level <= slot.level)
+            .filter(spell => slotFits(slot, spell))
             // The same spell can come from more than one list
             .filter((spell, index, list) => list.findIndex(s => s.name === spell.name) === index)
             .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
           if (!spells.length) continue;
-          group.rows.push({ key: `${group.key}-slot-${slot.level}`, slot });
-          spells.forEach(item => group.rows.push({ key: `${item._id}-${slot.level}`, item, slot }));
+          group.rows.push({ key: `${group.key}-slot-${slot._id}`, slot });
+          spells.forEach(item => group.rows.push({ key: `${item._id}-${slot._id}`, item, slot }));
         }
       }
       return [...byGroup.values()].filter(g => g.count && (!this.only || this.only.includes(g.key)));
@@ -323,8 +323,8 @@ export default {
 .slot-header {
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px 8px 2px;
+  gap: 4px;
+  padding: 4px 8px 3px;
   border-top: 1px solid rgba(128, 128, 128, 0.3);
   background: rgba(103, 58, 183, 0.08);
   font-size: 12px;
@@ -336,14 +336,16 @@ export default {
 }
 
 .slot-pip {
-  width: 10px;
-  height: 10px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  border: 1.5px solid #673ab7;
+  border: 1.5px dashed rgba(128, 128, 128, 0.6);
 }
 
+/* An available slot is a bold ring */
 .slot-pip.filled {
-  background: #673ab7;
+  border: 3.5px solid #673ab7;
+  box-shadow: 0 0 0 1px rgba(103, 58, 183, 0.25);
 }
 
 .slot-header-count {
