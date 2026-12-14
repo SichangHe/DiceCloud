@@ -49,6 +49,7 @@ let userSubscription = Meteor.subscribe('user');
 // Create router instance
 const routerFactory = new RouterFactory({
   mode: 'history',
+  base: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '/',
   scrollBehavior: nativeScrollBehavior,
 });
 

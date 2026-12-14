@@ -58,6 +58,20 @@
             >
               import character
             </v-btn>
+            <template v-if="staticMode">
+              <v-btn
+                text
+                @click="importJsonFile"
+              >
+                import JSON file
+              </v-btn>
+              <v-btn
+                text
+                @click="downloadEverything"
+              >
+                back up everything
+              </v-btn>
+            </template>
             <v-btn
               text
               :loading="loadingInsertFolder"
@@ -94,6 +108,8 @@ import CreatureFolderList from '/imports/client/ui/creature/creatureList/Creatur
 import ArchiveButton from '/imports/client/ui/creature/creatureList/ArchiveButton.vue';
 import getCreatureUrlName from '/imports/api/creature/creatures/getCreatureUrlName';
 import { uniq, flatten } from 'lodash';
+import STATIC_MODE from '/imports/constants/STATIC_MODE';
+import { uploadJson, downloadEverything } from '/imports/client/static/fileTransfer';
 
 const characterTransform = function (char) {
   char.url = `/character/${char._id}/${getCreatureUrlName(char)}`;
@@ -169,11 +185,24 @@ export default {
       let currentCharacterCount = this.creatureCount;
       return tier.characterSlots !== -1 && currentCharacterCount > tier.characterSlots
     },
+    staticMode() {
+      return STATIC_MODE;
+    },
     showImportButton() {
       return !Meteor.settings.public?.disallowCreatureApiImport;
     }
   },
   methods: {
+    downloadEverything,
+    async importJsonFile() {
+      try {
+        const ids = await uploadJson();
+        if (ids.length === 1) this.$router.push(`/character/${ids[0]}`);
+      } catch (e) {
+        console.error(e);
+        snackbar({ text: e.reason || e.message });
+      }
+    },
     insertCharacter() {
       const self = this;
       self.$store.commit('pushDialogStack', {

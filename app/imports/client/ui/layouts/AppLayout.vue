@@ -50,7 +50,7 @@
       </v-fade-transition>
     </v-app-bar>
     <v-main>
-      <connection-banner />
+      <connection-banner v-if="!staticMode" />
       <v-fade-transition hide-on-leave>
         <router-view />
       </v-fade-transition>
@@ -68,6 +68,7 @@ import DialogStack from '/imports/client/ui/dialogStack/DialogStack.vue';
 import { mapMutations } from 'vuex';
 import SnackbarQueue from '/imports/client/ui/components/snackbars/SnackbarQueue.vue';
 import ConnectionBanner from '/imports/client/ui/layouts/ConnectionBanner.vue';
+import STATIC_MODE from '/imports/constants/STATIC_MODE';
 
 export default {
   components: {

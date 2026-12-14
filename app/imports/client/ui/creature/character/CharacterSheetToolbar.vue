@@ -70,6 +70,16 @@
                   </v-icon> Unshare with me
                 </v-list-item-title>
               </v-list-item>
+              <v-list-item
+                v-if="staticMode"
+                @click="exportJson"
+              >
+                <v-list-item-title>
+                  <v-icon left>
+                    mdi-download
+                  </v-icon> Export JSON
+                </v-list-item-title>
+              </v-list-item>
               <v-list-item :to="printUrl">
                 <v-list-item-title>
                   <v-icon left>
@@ -194,6 +204,8 @@ import CharacterSheetFab from '/imports/client/ui/creature/character/CharacterSh
 import getThemeColor from '/imports/client/ui/utility/getThemeColor';
 import SharedIcon from '/imports/client/ui/components/SharedIcon.vue';
 import getCreatureUrlName from '/imports/api/creature/creatures/getCreatureUrlName';
+import STATIC_MODE from '/imports/constants/STATIC_MODE';
+import { downloadCreature } from '/imports/client/static/fileTransfer';
 
 export default {
   components: {
@@ -204,6 +216,9 @@ export default {
     context: { default: {} }
   },
   computed: {
+    staticMode() {
+      return STATIC_MODE;
+    },
     creatureId() {
       return this.$route.params.id;
     },
@@ -222,6 +237,9 @@ export default {
     },
   },
   methods: {
+    exportJson() {
+      downloadCreature(this.creature);
+    },
     ...mapMutations([
       'toggleDrawer',
       'toggleRightDrawer',

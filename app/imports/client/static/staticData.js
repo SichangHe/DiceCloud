@@ -1,0 +1,215 @@
+/**
+ * Data layer for backend-free mode: local user, persistence, libraries and
+ * local character computation. See staticMode.js.
+ */
+import STATIC_MODE from '/imports/constants/STATIC_MODE';
+import migrateApiCreature from '/imports/migrations/apiCreature/migrateApiCreature';
+import { rebuildNestedSets } from '/imports/api/parenting/parentingFunctions';
+import { LOCAL_USER_ID, setSubscribeHandler } from '/imports/client/static/staticMode';
+import { debounce } from 'lodash';
+import { ReactiveVar } from 'meteor/reactive-var';
+import Creatures from '/imports/api/creature/creatures/Creatures';
+import CreatureProperties from '/imports/api/creature/creatureProperties/CreatureProperties';
+import CreatureVariables from '/imports/api/creature/creatures/CreatureVariables';
+import CreatureFolders from '/imports/api/creature/creatureFolders/CreatureFolders';
+import Experiences from '/imports/api/creature/experience/Experiences';
+import CreatureLogs from '/imports/api/creature/log/CreatureLogs';
+import Libraries from '/imports/api/library/Libraries';
+import LibraryNodes from '/imports/api/library/LibraryNodes';
+import computeCreature from '/imports/api/engine/computeCreature';
+import { loadCreature } from '/imports/api/engine/loadCreatures';
+import { rebuildCreatureNestedSets } from '/imports/api/parenting/parentingFunctions';
+import VERSION from '/imports/constants/VERSION';
+// Make sure every method the server would offer is registered locally
+import '/imports/api/parenting/organizeMethods';
+import '/imports/api/creature/creatureProperties/methods/index';
+import '/imports/api/creature/creatures/methods/index';
+import '/imports/api/engine/action/methods/index';
+import '/imports/api/library/methods/index';
+import '/imports/api/sharing/sharing';
+
+// Collections saved in the browser, by storage key
+export const persistedCollections = {
+  users: Meteor.users,
+  creatures: Creatures,
+  creatureProperties: CreatureProperties,
+  creatureVariables: CreatureVariables,
+  creatureFolders: CreatureFolders,
+  experiences: Experiences,
+  creatureLogs: CreatureLogs,
+};
+
+const STORAGE_PREFIX = 'dicecloud-static:';
+
+function readStore(key) {
+  try {
+    const text = localStorage.getItem(STORAGE_PREFIX + key);
+    return text ? EJSON.parse(text) : [];
+  } catch (e) {
+    console.error('Could not read saved ' + key, e);
+    return [];
+  }
+}
+
+function writeStore(key, collection) {
+  try {
+    localStorage.setItem(STORAGE_PREFIX + key, EJSON.stringify(collection.find({}).fetch()));
+  } catch (e) {
+    console.error('Could not save ' + key, e);
+    if (!writeStore.warned) {
+      writeStore.warned = true;
+      alert('Saving to browser storage failed (storage may be full). Export your characters to keep them safe.');
+    }
+  }
+}
+
+function insertRaw(collection, doc) {
+  // Bypass schema cleaning and validation: the doc was valid when it was saved
+  collection._collection.insert(doc);
+}
+
+export function replaceAllData(data) {
+  for (const key in persistedCollections) {
+    if (!data[key]) continue;
+    persistedCollections[key]._collection.remove({});
+    data[key].forEach(doc => insertRaw(persistedCollections[key], doc));
+  }
+  ensureLocalUser();
+}
+
+export function exportAllData() {
+  const data = { app: 'dicecloud-static', version: VERSION };
+  for (const key in persistedCollections) {
+    data[key] = persistedCollections[key].find({}).fetch();
+  }
+  return data;
+}
+
+/** Everything belonging to one creature, for export */
+export function exportCreature(creatureId) {
+  return {
+    app: 'dicecloud-static',
+    version: VERSION,
+    creatures: Creatures.find({ _id: creatureId }).fetch(),
+    creatureProperties: CreatureProperties.find({ 'root.id': creatureId }).fetch(),
+    creatureVariables: CreatureVariables.find({ _creatureId: creatureId }).fetch(),
+    experiences: Experiences.find({ creatureId }).fetch(),
+    creatureLogs: CreatureLogs.find({ creatureId }).fetch(),
+  };
+}
+
+/** Import creatures, replacing any with the same id */
+export function importCreatures(data) {
+  if (!data?.creatures?.length) throw new Error('No characters found in that file');
+  // dicecloud.com still exports the older tree format, convert it
+  const oldTree = data.creatureProperties?.some(prop => prop.ancestors && !prop.root);
+  if (oldTree) migrateApiCreature(data);
+  // DiceCloud's own API export has the same shape, but no owner
+  for (const creature of data.creatures) {
+    creature.owner = LOCAL_USER_ID;
+    creature.readers = [];
+    creature.writers = [];
+    creature.dirty = true;
+    delete creature.computeVersion;
+    const id = creature._id;
+    Creatures._collection.remove(id);
+    CreatureProperties._collection.remove({ 'root.id': id });
+    CreatureVariables._collection.remove({ _creatureId: id });
+    insertRaw(Creatures, creature);
+  }
+  data.creatureProperties?.forEach(doc => {
+    CreatureProperties._collection.remove(doc._id);
+    insertRaw(CreatureProperties, doc);
+  });
+  if (oldTree) data.creatures.forEach(creature => rebuildNestedSets(CreatureProperties, creature._id));
+  data.experiences?.forEach(doc => {
+    Experiences._collection.remove(doc._id);
+    insertRaw(Experiences, doc);
+  });
+  return data.creatures.map(c => c._id);
+}
+
+function ensureLocalUser() {
+  const libraryIds = [...subscribedLibraryIds];
+  const user = Meteor.users.findOne(LOCAL_USER_ID);
+  if (!user) {
+    insertRaw(Meteor.users, {
+      _id: LOCAL_USER_ID,
+      username: 'You',
+      createdAt: new Date(),
+      roles: [],
+      emails: [],
+      services: {},
+      subscribedLibraries: libraryIds,
+      subscribedLibraryCollections: [],
+      preferences: {},
+    });
+  } else {
+    const missing = libraryIds.filter(id => !user.subscribedLibraries?.includes(id));
+    if (missing.length) Meteor.users._collection.update(LOCAL_USER_ID, {
+      $addToSet: { subscribedLibraries: { $each: missing } },
+    });
+  }
+}
+
+const subscribedLibraryIds = new Set();
+export const libraryStatus = new ReactiveVar('loading');
+
+async function loadLibraries() {
+  const base = __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '';
+  const index = await fetch(`${base}/libraries/index.json`).then(r => r.json());
+  for (const file of index.files) {
+    const data = await fetch(`${base}/libraries/${file}`).then(r => r.json());
+    data.libraries.forEach(lib => subscribedLibraryIds.add(lib._id));
+    [...data.libraries, ...data.referencedLibraries || []].forEach(lib => {
+      if (Libraries.findOne(lib._id)) return;
+      insertRaw(Libraries, { ...lib, public: true, readers: [], writers: [] });
+    });
+    // Insert in chunks so the page stays responsive
+    const nodes = data.libraryNodes;
+    for (let i = 0; i < nodes.length; i += 500) {
+      nodes.slice(i, i + 500).forEach(node => insertRaw(LibraryNodes, node));
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+  }
+}
+
+if (STATIC_MODE) {
+  // Restore saved data
+  for (const key in persistedCollections) {
+    readStore(key).forEach(doc => insertRaw(persistedCollections[key], doc));
+  }
+  ensureLocalUser();
+
+  // Save on every change
+  for (const key in persistedCollections) {
+    const collection = persistedCollections[key];
+    const save = debounce(() => writeStore(key, collection), 500, { maxWait: 3000 });
+    collection.find({}).observeChanges({ added: save, changed: save, removed: save });
+  }
+  window.addEventListener('beforeunload', () => {
+    for (const key in persistedCollections) writeStore(key, persistedCollections[key]);
+  });
+
+  loadLibraries().then(() => {
+    ensureLocalUser();
+    libraryStatus.set('ready');
+  }, e => {
+    console.error('Could not load libraries', e);
+    libraryStatus.set('error');
+  });
+
+  // Mirror the server side effects of publications
+  setSubscribeHandler((name, args, handle) => {
+    if (name === 'singleCharacter' && args[0]) {
+      const creatureId = args[0];
+      loadCreature(creatureId, handle);
+      const creature = Creatures.findOne(creatureId, { fields: { computeVersion: 1 } });
+      if (creature && creature.computeVersion !== VERSION) {
+        Promise.resolve(rebuildCreatureNestedSets(creatureId))
+          .then(() => computeCreature(creatureId))
+          .catch(e => console.error(e));
+      }
+    }
+  });
+}

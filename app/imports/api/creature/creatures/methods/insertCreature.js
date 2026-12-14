@@ -1,3 +1,4 @@
+import { RUNS_SERVER_CODE } from '/imports/constants/STATIC_MODE';
 import { ValidatedMethod } from 'meteor/mdg:validated-method';
 import { RateLimiterMixin } from 'ddp-rate-limiter-mixin';
 import simpleSchemaMixin from '/imports/api/creature/mixins/simpleSchemaMixin';
@@ -81,7 +82,7 @@ const insertCreature = new ValidatedMethod({
     });
 
     // If the user only has a single ruleset subscribed, use it by default
-    if (Meteor.isServer) {
+    if (RUNS_SERVER_CODE) {
       insertDefaultRuleset(creatureId, baseId, userId, rulesetSlot);
     }
 

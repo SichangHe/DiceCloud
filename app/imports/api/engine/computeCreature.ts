@@ -3,10 +3,11 @@ import computeCreatureComputation from './computation/computeCreatureComputation
 import writeAlteredProperties from './computation/writeComputation/writeAlteredProperties';
 import writeScope from './computation/writeComputation/writeScope';
 import writeErrorsAndPropCount from './computation/writeComputation/writeErrorsAndPropCount';
+import { RUNS_SERVER_CODE } from '/imports/constants/STATIC_MODE';
 import type CreatureComputation from './computation/CreatureComputation';
 
 export default async function computeCreature(creatureId: string) {
-  if (Meteor.isClient) return;
+  if (!RUNS_SERVER_CODE) return;
   // console.log('compute ' + creatureId);
   const computation = buildCreatureComputation(creatureId);
   await computeComputation(computation, creatureId);
