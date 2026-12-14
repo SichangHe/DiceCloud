@@ -94,8 +94,9 @@ function insertPropertyFromNode(nodeId, root, parentId) {
 
   // Convert all references into actual nodes
   nodes = reifyNodeReferences(nodes);
-  // Refetch the root node, it might have been reified
-  node = nodes[0] || node;
+  // Refetch the root node, it might have been reified. A reified node keeps
+  // the id of the reference it replaced, but moves to the end of the array.
+  node = nodes.find(doc => doc._id === nodeId) || nodes[0] || node;
 
   // set libraryNodeIds
   storeLibraryNodeReferences(nodes);
@@ -153,6 +154,9 @@ export function reifyNodeReferences(nodes, visitedRefs = new Set(), depth = 0) {
     try {
       referencedNode = fetchDocByRef(node.ref);
       referencedNode.tags = union(node.tags, referencedNode.tags);
+      // The referenced node takes the place of the reference node in the tree
+      referencedNode.parentId = node.parentId;
+      referencedNode.root = node.root;
       // We are definitely replacing this node, so add it to the list
       visitedRefs.add(node._id);
     } catch (e) {
