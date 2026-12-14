@@ -18,37 +18,37 @@
         {{ numPrepared }}/{{ model.maxPrepared && model.maxPrepared.value || 0 }} spells prepared
       </v-toolbar-title>
       <v-spacer />
-      <v-menu
-        v-if="!preparingSpells"
-        bottom
-        left
-        transition="slide-y-transition"
-        style="margin-right: -12px;"
-      >
-        <template #activator="{ on }">
-          <v-btn
-            icon
-            v-on="on"
-            @click.stop
-          >
-            <v-icon>mdi-dots-vertical</v-icon>
-          </v-btn>
-        </template>
-        <v-list class="pa-2">
-          <v-switch
-            v-model="preparingSpells"
-            class="ma-2"
-            label="Change prepared spells"
-            hide-details
-          />
-        </v-list>
-      </v-menu>
       <v-btn
-        v-else
-        icon
-        @click.stop="preparingSpells = false"
+        v-if="spellSlot && !preparingSpells"
+        small
+        text
+        class="list-action-btn"
+        :data-id="`add-spell-${model._id}`"
+        title="Add a spell from the library to this list"
+        @click.stop="addSpell"
       >
-        <v-icon>mdi-check</v-icon>
+        <v-icon
+          small
+          left
+        >
+          mdi-plus
+        </v-icon>
+        Add spell
+      </v-btn>
+      <v-btn
+        small
+        text
+        class="list-action-btn"
+        :title="preparingSpells ? 'Done preparing' : 'Choose prepared spells'"
+        @click.stop="preparingSpells = !preparingSpells"
+      >
+        <v-icon
+          small
+          left
+        >
+          {{ preparingSpells ? 'mdi-check' : 'mdi-checkbox-multiple-marked-outline' }}
+        </v-icon>
+        {{ preparingSpells ? 'Done' : 'Prepare' }}
       </v-btn>
     </template>
     <spell-list
@@ -63,6 +63,8 @@ import ToolbarCard from '/imports/client/ui/components/ToolbarCard.vue';
 import SpellList from '/imports/client/ui/properties/components/spells/SpellList.vue';
 import CreatureProperties from '/imports/api/creature/creatureProperties/CreatureProperties';
 import { getFilter } from '/imports/api/parenting/parentingFunctions';
+import insertPropertyFromLibraryNode from '/imports/api/creature/creatureProperties/methods/insertPropertyFromLibraryNode';
+import { snackbar } from '/imports/client/ui/components/snackbars/SnackbarQueue';
 
 export default {
   components: {
@@ -82,6 +84,16 @@ export default {
     }
   },
   meteor: {
+    // The slot that new spells for this list go into
+    spellSlot() {
+      return CreatureProperties.findOne({
+        ...getFilter.descendants(this.model),
+        type: 'propertySlot',
+        slotType: 'spell',
+        removed: { $ne: true },
+        inactive: { $ne: true },
+      }, { sort: { left: 1 } });
+    },
     spells() {
       let filter = {
         ...getFilter.descendants(this.model),
@@ -120,6 +132,23 @@ export default {
     },
   },
   methods: {
+    addSpell() {
+      const slotId = this.spellSlot._id;
+      this.$store.commit('pushDialogStack', {
+        component: 'slot-fill-dialog',
+        elementId: `add-spell-${this.model._id}`,
+        data: { slotId, creatureId: this.model.root.id },
+        callback(nodeIds) {
+          if (!nodeIds || !nodeIds.length) return;
+          insertPropertyFromLibraryNode.call({
+            nodeIds,
+            parentRef: { id: slotId, collection: 'creatureProperties' },
+          }, error => {
+            if (error) snackbar({ text: error.reason || error.message || error.toString() });
+          });
+        },
+      });
+    },
     clickSpellList(_id) {
       this.$store.commit('pushDialogStack', {
         component: 'creature-property-dialog',
@@ -132,5 +161,9 @@ export default {
 </script>
 
 <style lang="css" scoped>
+.list-action-btn {
+  padding: 0 6px !important;
+  min-width: 0 !important;
+}
 
 </style>
