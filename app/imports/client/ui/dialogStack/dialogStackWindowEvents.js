@@ -23,3 +23,25 @@ if (window) {
     store.dispatch('popDialogStack');
   });
 }
+
+// In side panel mode, clicking the sheet outside the panel closes it, unless
+// the click itself opened something
+if (window) {
+  let topAtPress;
+  const topId = () => {
+    const dialogs = store.state.dialogStack.dialogs;
+    return dialogs[dialogs.length - 1]?._id;
+  };
+  window.addEventListener('mousedown', () => { topAtPress = topId(); }, true);
+  window.addEventListener('click', event => {
+    const state = store.state.dialogStack;
+    if (!state.sidePanel || !state.dialogs.length) return;
+    const target = event.target;
+    if (!(target instanceof Element) || !target.isConnected) return;
+    if (target.closest('.dialog-stack, .v-menu__content, .v-dialog__content, .v-snack, .v-navigation-drawer')) return;
+    if (topId() !== topAtPress) return;
+    const top = state.dialogs[state.dialogs.length - 1];
+    if (top?.data?.noBackdropClose) return;
+    store.dispatch('popDialogStack');
+  });
+}

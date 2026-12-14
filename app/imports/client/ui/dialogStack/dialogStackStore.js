@@ -10,18 +10,35 @@ const dialogStackStore = {
     currentResult: null,
     currentReturnElement: null,
     replacingDialog: null,
+    // Dialogs show as a single side panel instead of a stack of modals
+    sidePanel: false,
+    // Panels put aside as tabs, most recent last
+    stash: [],
   },
   mutations: {
+    setSidePanel(state, value) {
+      state.sidePanel = value;
+    },
     pushDialogStack(state, { component, data, elementId, callback }) {
       // Generate a new _id so that Vue knows how to shuffle the array
       const _id = Random.id();
-      state.dialogs.push({
-        _id,
-        component,
-        data,
-        elementId,
-        callback,
-      });
+      const dialog = { _id, component, data, elementId, callback };
+      if (state.sidePanel && state.dialogs.length && !openedFromPanel(elementId)) {
+        const top = state.dialogs[state.dialogs.length - 1];
+        stashDialog(state, state.dialogs[0]);
+        if (top.component === component && data?._id && top.data?._id === data._id) {
+          // Clicking the same thing again closes its panel, keeping its tab
+          state.dialogs.splice(0, state.dialogs.length);
+        } else {
+          // Clicking something else on the sheet shows it in the one panel
+          unstash(state, dialog);
+          state.dialogs.splice(0, state.dialogs.length, dialog);
+        }
+        updateHistory();
+        return;
+      }
+      if (state.sidePanel) unstash(state, dialog);
+      state.dialogs.push(dialog);
       updateHistory();
     },
     replaceDialog(state, { component, data, elementId, callback }) {
@@ -41,7 +58,20 @@ const dialogStackStore = {
         },
       });
     },
+    openStashed(state, index) {
+      const dialog = state.stash[index];
+      if (!dialog) return;
+      state.stash.splice(index, 1);
+      if (state.dialogs.length) stashDialog(state, state.dialogs[0]);
+      state.dialogs.splice(0, state.dialogs.length, { ...dialog, _id: Random.id() });
+      unstash(state, dialog);
+      updateHistory();
+    },
+    removeStashed(state, index) {
+      state.stash.splice(index, 1);
+    },
     popDialogStackMutation(state, result) {
+      if (state.sidePanel && state.dialogs.length === 1) stashDialog(state, state.dialogs[0]);
       const dialog = state.dialogs.pop();
       state.currentResult = null;
       updateHistory();
@@ -86,6 +116,29 @@ const dialogStackStore = {
 };
 
 export default dialogStackStore;
+
+// Only property panels are worth keeping as tabs
+const STASHABLE = new Set(['creature-property-dialog']);
+const sameDialog = (a, b) => a.component === b.component && a.data?._id === b.data?._id;
+
+function stashDialog(state, dialog) {
+  if (!dialog || !STASHABLE.has(dialog.component) || !dialog.data?._id) return;
+  unstash(state, dialog);
+  state.stash.push({ component: dialog.component, data: dialog.data, elementId: dialog.elementId });
+  if (state.stash.length > 8) state.stash.splice(0, state.stash.length - 8);
+}
+
+function unstash(state, dialog) {
+  const index = state.stash.findIndex(d => sameDialog(d, dialog));
+  if (index !== -1) state.stash.splice(index, 1);
+}
+
+// Whether the element that opened a dialog is itself inside a dialog
+function openedFromPanel(elementId) {
+  if (!elementId || typeof document === 'undefined') return false;
+  const els = document.querySelectorAll(`[data-id='${CSS.escape(elementId)}']`);
+  return [...els].some(el => el.closest('.dialog-stack'));
+}
 
 const updateHistory = function () {
   // history should looks like: [{openDialogs: 0}, {openDialogs: n}] where

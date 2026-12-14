@@ -22,7 +22,8 @@ function shortTime(time) {
 }
 
 function shortRange(range) {
-  if (!range) return;
+  // Skip ranges with calculations that were not filled in
+  if (!range || /[{}]/.test(range)) return;
   return range
     .replace(/\s*feet|\s*foot/i, ' ft')
     .replace(/miles?/i, 'mi')

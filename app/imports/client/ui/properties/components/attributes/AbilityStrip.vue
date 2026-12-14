@@ -21,7 +21,8 @@
         </v-icon>
         {{ shortName(ability) }}
       </div>
-      <button
+      <div class="ability-values">
+        <button
         class="ability-mod"
         :data-id="`check-btn-${ability._id}`"
         :disabled="!context.editPermission"
@@ -35,6 +36,7 @@
         :class="{'primary--text': ability.total !== ability.value}"
       >
         {{ swapScoresAndMods ? signed(ability.modifier) : ability.value }}
+      </div>
       </div>
     </div>
     <div
@@ -51,6 +53,7 @@
         {{ stat.modifierStyle ? signed(stat.value) : stat.value }}
       </div>
     </div>
+    <slot />
   </div>
 </template>
 
@@ -128,9 +131,12 @@ export default {
   border-radius: 4px;
   background: var(--v-card-background, inherit);
   text-align: center;
-  padding: 2px 2px 3px;
+  padding: 1px 2px 2px;
   cursor: pointer;
   line-height: 1.1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .theme--light .ability-box {
@@ -155,11 +161,17 @@ export default {
   text-overflow: ellipsis;
 }
 
+.ability-values {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+}
+
 .ability-mod {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
-  display: block;
-  width: 100%;
+  line-height: 24px;
   color: inherit;
 }
 

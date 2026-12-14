@@ -13,52 +13,68 @@
           {{ group.icon }}
         </v-icon>
         {{ group.title }}
-        <span class="action-group-count">{{ group.items.length }}</span>
+        <span class="action-group-count">{{ group.count }}</span>
       </div>
-      <div
-        v-for="item in group.items"
-        :key="item._id"
-        class="action-row"
-        :data-id="item._id"
-        @click="clickProperty(item._id)"
-      >
+      <template v-for="row in group.rows">
+        <div
+          v-if="row.slot && !row.item"
+          :key="row.key"
+          class="slot-header"
+        >
+          <span class="slot-header-name">Level {{ row.slot.level }} slots</span>
+          <span
+            v-for="n in row.slot.total"
+            :key="n"
+            class="slot-pip"
+            :class="{ filled: n <= row.slot.value }"
+          />
+          <span class="slot-header-count">{{ row.slot.value }}/{{ row.slot.total }}</span>
+        </div>
+        <div
+          v-else
+          :key="row.key"
+          class="action-row"
+          :class="{ upcast: row.slot && row.slot.level > row.item.level }"
+          :data-id="row.slot ? `${row.item._id}-${row.slot.level}` : row.item._id"
+          @click="clickProperty(row.item._id, row.slot ? `${row.item._id}-${row.slot.level}` : row.item._id)"
+        >
         <v-btn
           small
           depressed
           class="action-use-btn"
-          :color="item.type === 'spell' ? 'deep-purple' : 'primary'"
+          :color="row.item.type === 'spell' ? 'deep-purple' : 'primary'"
           dark
-          :disabled="!context.editPermission || item.insufficientResources || (item.usesLeft === 0)"
-          :loading="loadingId === item._id"
-          :data-id="`${item._id}-do-action-button`"
-          :title="item.insufficientResources ? 'Not enough resources' : useLabel(item)"
-          @click.stop="use(item)"
+          :disabled="!context.editPermission || (!row.slot && row.item.insufficientResources) || (row.item.usesLeft === 0) || (row.slot && row.slot.value <= 0)"
+          :loading="loadingId === row.key"
+          :data-id="`${row.key}-do-action-button`"
+          :title="row.slot ? `Cast with a level ${row.slot.level} slot` : row.item.insufficientResources ? 'Not enough resources' : useLabel(row.item)"
+          @click.stop="use(row)"
         >
-          {{ useLabel(item) }}
+          {{ useLabel(row.item) }}
         </v-btn>
         <div class="action-main">
           <div class="action-name">
             <span
-              v-if="item.type === 'spell' && item.level"
+              v-if="row.item.type === 'spell' && row.item.level"
               class="spell-level"
-              :style="{ borderColor: schoolColor(item.school), color: schoolColor(item.school) }"
-              :title="`Level ${item.level} ${item.school || ''} spell`"
-            >{{ item.level }}</span>
-            {{ item.name }}
+              :style="{ borderColor: schoolColor(row.item.school), color: schoolColor(row.item.school) }"
+              :title="`Level ${row.item.level} ${row.item.school || ''} spell`"
+            >{{ row.item.level }}</span>
+            {{ row.item.name }}
             <span
-              v-if="item.concentration"
+              v-if="row.item.concentration"
               class="tag"
               title="Concentration"
             >C</span>
             <span
-              v-if="item.ritual"
+              v-if="row.item.ritual"
               class="tag"
               title="Ritual"
             >R</span>
           </div>
           <div class="action-facts">
             <span
-              v-for="fact in item.facts"
+              v-for="fact in factsFor(row)"
               :key="fact.key"
               class="action-fact"
               :title="fact.title"
@@ -74,16 +90,17 @@
           </div>
         </div>
         <div
-          v-if="item.uses"
+          v-if="row.item.uses"
           class="action-uses"
-          :title="`${item.usesLeft} of ${item.uses} uses left`"
+          :title="`${row.item.usesLeft} of ${row.item.uses} uses left`"
         >
-          {{ item.usesLeft }}/{{ item.uses }}
+          {{ row.item.usesLeft }}/{{ row.item.uses }}
           <div class="action-uses-reset">
-            {{ resetName(item.reset) }}
+            {{ resetName(row.item.reset) }}
           </div>
         </div>
-      </div>
+        </div>
+      </template>
     </v-card>
     <v-card
       v-if="!groups.length"
@@ -97,8 +114,9 @@
 <script lang="js">
 import CreatureProperties from '/imports/api/creature/creatureProperties/CreatureProperties';
 import { getFilter } from '/imports/api/parenting/parentingFunctions';
-import doAction from '/imports/client/ui/creature/actions/doAction';
-import { snackbar } from '/imports/client/ui/components/snackbars/SnackbarQueue';
+import useProperty, { spellSlots, needsSlot } from '/imports/client/ui/creature/character/play/useProperty';
+import upcastDamage from '/imports/client/ui/creature/character/play/upcast';
+import { damageColor } from '/imports/client/ui/utility/statColors';
 import spellSummary from '/imports/client/ui/properties/components/spells/spellSummary';
 import { schoolColor } from '/imports/client/ui/utility/statColors';
 
@@ -126,7 +144,10 @@ export default {
     only: { type: Array, default: undefined },
   },
   data() {
-    return { loadingId: undefined };
+    return { loadingId: undefined, upcast: {} };
+  },
+  watch: {
+    groups: { handler: 'computeUpcast', immediate: true },
   },
   meteor: {
     groups() {
@@ -141,22 +162,38 @@ export default {
         if (prop.type !== 'spell') return true;
         return !prop.level || prop.prepared || prop.alwaysPrepared || prop.castWithoutSpellSlots;
       });
-      const byGroup = new Map(GROUPS.map(g => [g.key, { ...g, items: [] }]));
+      const slots = spellSlots(this.creatureId);
+      const byGroup = new Map(GROUPS.map(g => [g.key, { ...g, items: [], slotted: [] }]));
       for (const prop of props) {
         const group = GROUPS.find(g => g.types.includes(prop.actionType)) || GROUPS[0];
-        byGroup.get(group.key).items.push({
+        const item = {
           ...prop,
           facts: spellSummary(prop).filter(f => f.key !== 'time'),
           uses: prop.uses?.value,
-        });
+        };
+        if (needsSlot(prop)) byGroup.get(group.key).slotted.push(item);
+        else byGroup.get(group.key).items.push(item);
       }
       for (const group of byGroup.values()) {
-        // Non-spells first, then spells by level
+        // Non-spells first, then cantrips and spells cast without slots
         group.items.sort((a, b) =>
           (a.type === 'spell') - (b.type === 'spell') || (a.level || 0) - (b.level || 0)
         );
+        group.rows = group.items.map(item => ({ key: item._id, item }));
+        group.count = group.items.length + group.slotted.length;
+        // Then each slot level, with every spell that can be cast with it
+        for (const slot of slots) {
+          const spells = group.slotted
+            .filter(spell => spell.level <= slot.level)
+            // The same spell can come from more than one list
+            .filter((spell, index, list) => list.findIndex(s => s.name === spell.name) === index)
+            .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
+          if (!spells.length) continue;
+          group.rows.push({ key: `${group.key}-slot-${slot.level}`, slot });
+          spells.forEach(item => group.rows.push({ key: `${item._id}-${slot.level}`, item, slot }));
+        }
       }
-      return [...byGroup.values()].filter(g => g.items.length && (!this.only || this.only.includes(g.key)));
+      return [...byGroup.values()].filter(g => g.count && (!this.only || this.only.includes(g.key)));
     },
   },
   methods: {
@@ -169,24 +206,47 @@ export default {
     resetName(reset) {
       return { longRest: 'long rest', shortRest: 'short rest' }[reset] || reset || '';
     },
-    clickProperty(_id) {
+    clickProperty(_id, elementId = _id) {
       this.$store.commit('pushDialogStack', {
         component: 'creature-property-dialog',
-        elementId: _id,
+        elementId,
         data: { _id },
       });
     },
-    use(item) {
-      this.loadingId = item._id;
-      doAction({
-        propId: item._id,
+    factsFor(row) {
+      const upcast = row.slot && this.upcast[`${row.item._id}-${row.slot.level}`];
+      if (!upcast) return row.item.facts;
+      const damage = {
+        key: 'damage',
+        text: `${upcast.text} ${upcast.damageType === 'healing' ? 'heal' : upcast.damageType || ''}`.trim(),
+        color: damageColor(upcast.damageType),
+        title: `Damage with a level ${row.slot.level} slot`,
+        icon: row.item.facts.find(f => f.key === 'damage')?.icon || 'mdi-dice-multiple',
+      };
+      const facts = row.item.facts.filter(f => f.key !== 'damage');
+      const index = facts.findIndex(f => f.key === 'duration');
+      facts.splice(index === -1 ? facts.length : index, 0, damage);
+      return facts;
+    },
+    async computeUpcast(groups) {
+      const upcast = {};
+      for (const group of groups || []) {
+        for (const row of group.rows) {
+          if (!row.item || !row.slot) continue;
+          const result = await upcastDamage(row.item, row.slot.level);
+          if (result) upcast[`${row.item._id}-${row.slot.level}`] = result;
+        }
+      }
+      this.upcast = upcast;
+    },
+    use(row) {
+      this.loadingId = row.key;
+      useProperty({
+        prop: row.item,
         creatureId: this.creatureId,
         $store: this.$store,
-        elementId: `${item._id}-do-action-button`,
-        targetIds: [],
-      }).catch(error => {
-        snackbar({ text: error.reason || error.message || error.toString() });
-        console.error(error);
+        elementId: `${row.key}-do-action-button`,
+        slotId: row.slot?._id,
       }).finally(() => {
         this.loadingId = undefined;
       });
@@ -224,6 +284,42 @@ export default {
   padding: 3px 8px;
   border-top: 1px solid rgba(128, 128, 128, 0.2);
   cursor: pointer;
+}
+
+.slot-header {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px 2px;
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+  background: rgba(103, 58, 183, 0.08);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.slot-header-name {
+  margin-right: 6px;
+}
+
+.slot-pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #673ab7;
+}
+
+.slot-pip.filled {
+  background: #673ab7;
+}
+
+.slot-header-count {
+  margin-left: 4px;
+  opacity: 0.75;
+  font-weight: 400;
+}
+
+.action-row.upcast .action-name {
+  opacity: 0.85;
 }
 
 .action-row:hover {

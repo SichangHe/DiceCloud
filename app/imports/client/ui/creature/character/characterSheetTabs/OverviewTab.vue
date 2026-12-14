@@ -6,19 +6,19 @@
         :abilities="abilities"
         :stats="headlineStats"
         @click-property="clickProperty"
-      />
-      <v-card
-        v-if="healthBars.length"
-        class="overview-health px-2 py-1"
       >
-        <health-bar
+        <div
           v-for="healthBar in healthBars"
           :key="healthBar._id"
-          :model="healthBar"
-          @change="({ type, value }) => incrementChange(healthBar._id, { type, value })"
-          @click="clickProperty({_id: healthBar._id})"
-        />
-      </v-card>
+          class="overview-health"
+        >
+          <health-bar
+            :model="healthBar"
+            @change="({ type, value }) => incrementChange(healthBar._id, { type, value })"
+            @click="clickProperty({_id: healthBar._id})"
+          />
+        </div>
+      </ability-strip>
     </div>
     <div
       class="overview-body"
@@ -47,38 +47,6 @@
             </div>
           </v-list>
         </v-card>
-        <damage-multiplier-card
-          v-if="mode === 'defense' && multipliers.length"
-          :multipliers="multipliers"
-          @click-multiplier="clickProperty"
-        />
-        <v-card v-if="mode === 'defense' && buffs.length">
-          <v-list>
-            <v-subheader>Buffs and conditions</v-subheader>
-            <buff-list-item
-              v-for="buff in buffs"
-              :key="buff._id"
-              :data-id="buff._id"
-              :model="buff"
-              @click="clickProperty({_id: buff._id})"
-              @remove="softRemove(buff._id)"
-            />
-          </v-list>
-        </v-card>
-        <v-card v-if="mode === 'defense'">
-          <v-card-text class="d-flex flex-wrap justify-center">
-            <rest-button
-              :creature-id="creatureId"
-              type="shortRest"
-              class="ma-1"
-            />
-            <rest-button
-              :creature-id="creatureId"
-              type="longRest"
-              class="ma-1"
-            />
-          </v-card-text>
-        </v-card>
         <v-card v-if="mode !== 'defense' && skills.length">
           <v-list>
             <v-subheader>Skills</v-subheader>
@@ -100,28 +68,82 @@
         </v-card>
       </div>
       <div class="overview-main">
-        <div
-          v-if="mode !== 'defense' && resources.length"
-          class="overview-resources"
-        >
-          <resource-card
-            v-for="resource in resources"
-            :key="resource._id"
-            :model="resource"
-            :data-id="resource._id"
-            @click="clickProperty({_id: resource._id})"
-            @change="e => incrementChange(resource._id, e)"
-          />
-          <spell-slot-card
-            v-if="spellSlots.length"
-            :creature-id="creatureId"
-            :spell-slots="spellSlots"
-          />
-        </div>
         <action-groups
           :creature-id="creatureId"
           :only="mode === 'defense' ? ['reaction'] : undefined"
         />
+      </div>
+      <div
+        v-if="mode !== 'actions'"
+        class="overview-right"
+      >
+        <v-card v-if="resources.length">
+          <div class="mini-title">
+            Resources
+          </div>
+          <div
+            v-for="resource in resources"
+            :key="resource._id"
+            class="resource-row"
+            :data-id="resource._id"
+            @click="clickProperty({_id: resource._id})"
+          >
+            <span class="resource-name">{{ resource.name }}</span>
+            <button
+              class="resource-step"
+              :disabled="!context.editPermission || resource.value <= 0"
+              title="Spend one"
+              @click.stop="incrementChange(resource._id, { type: 'increment', value: -1 })"
+            >
+              <v-icon small>
+                mdi-minus
+              </v-icon>
+            </button>
+            <span class="resource-value">{{ resource.value }}<span class="resource-total">/{{ resource.total }}</span></span>
+            <button
+              class="resource-step"
+              :disabled="!context.editPermission || resource.value >= resource.total"
+              title="Regain one"
+              @click.stop="incrementChange(resource._id, { type: 'increment', value: 1 })"
+            >
+              <v-icon small>
+                mdi-plus
+              </v-icon>
+            </button>
+          </div>
+        </v-card>
+        <damage-multiplier-card
+          v-if="multipliers.length"
+          :multipliers="multipliers"
+          @click-multiplier="clickProperty"
+        />
+        <v-card v-if="buffs.length">
+          <v-list>
+            <v-subheader>Buffs and conditions</v-subheader>
+            <buff-list-item
+              v-for="buff in buffs"
+              :key="buff._id"
+              :data-id="buff._id"
+              :model="buff"
+              @click="clickProperty({_id: buff._id})"
+              @remove="softRemove(buff._id)"
+            />
+          </v-list>
+        </v-card>
+        <v-card>
+          <v-card-text class="d-flex flex-wrap justify-center">
+            <rest-button
+              :creature-id="creatureId"
+              type="shortRest"
+              class="ma-1"
+            />
+            <rest-button
+              :creature-id="creatureId"
+              type="longRest"
+              class="ma-1"
+            />
+          </v-card-text>
+        </v-card>
       </div>
     </div>
   </div>
@@ -133,8 +155,6 @@ import { getFilter } from '/imports/api/parenting/parentingFunctions';
 import AbilityStrip from '/imports/client/ui/properties/components/attributes/AbilityStrip.vue';
 import HealthBar from '/imports/client/ui/properties/components/attributes/HealthBar.vue';
 import SkillListTile from '/imports/client/ui/properties/components/skills/SkillListTile.vue';
-import ResourceCard from '/imports/client/ui/properties/components/attributes/ResourceCard.vue';
-import SpellSlotCard from '/imports/client/ui/properties/components/attributes/SpellSlotCard.vue';
 import DamageMultiplierCard from '/imports/client/ui/properties/components/damageMultipliers/DamageMultiplierCard.vue';
 import BuffListItem from '/imports/client/ui/properties/components/buffs/BuffListItem.vue';
 import RestButton from '/imports/client/ui/creature/RestButton.vue';
@@ -151,12 +171,13 @@ import { uniqBy } from 'lodash';
  * done. `mode` narrows it to what matters on offense or defense.
  */
 export default {
+  inject: {
+    context: { default: {} },
+  },
   components: {
     AbilityStrip,
     HealthBar,
     SkillListTile,
-    ResourceCard,
-    SpellSlotCard,
     DamageMultiplierCard,
     BuffListItem,
     RestButton,
@@ -182,7 +203,7 @@ export default {
       return this.attributes.filter(a => a.attributeType === 'healthBar');
     },
     resources() {
-      return this.attributes.filter(a => a.attributeType === 'resource');
+      return this.attributes.filter(a => a.attributeType === 'resource' || a.attributeType === 'hitDice');
     },
     spellSlots() {
       return this.attributes.filter(a => a.attributeType === 'spellSlot');
@@ -290,19 +311,47 @@ export default {
 }
 
 .overview-abilities {
-  flex: 3 1 560px;
+  flex: 1 1 auto;
 }
 
 .overview-health {
-  flex: 1 1 220px;
+  flex: 1 1 200px;
+  max-width: 320px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 4px;
+  padding: 0 4px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
+}
+
+.overview-health ::v-deep .health-bar {
+  min-height: 0 !important;
+  margin: 0 !important;
+  flex-wrap: nowrap;
+}
+
+.overview-health ::v-deep .health-bar .name {
+  padding: 0 6px 0 2px !important;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.overview-health ::v-deep .health-bar .flex {
+  height: 20px !important;
+}
+
+.overview-health ::v-deep .health-bar .value {
+  font-size: 13px !important;
+  line-height: 20px !important;
+}
+
+.theme--light .overview-health {
+  background: #fff;
 }
 
 .overview-body {
   display: grid;
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(230px, 270px) minmax(0, 1fr) minmax(200px, 260px);
   gap: 4px;
   padding: 4px;
   align-items: start;
@@ -312,24 +361,93 @@ export default {
   grid-template-columns: minmax(0, 1fr);
 }
 
-@media (max-width: 700px) {
+.overview-tab {
+  container-type: inline-size;
+}
+
+@container (max-width: 1000px) {
+  .overview-body {
+    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+  }
+  .overview-right {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 640px) {
   .overview-body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .overview-side,
-.overview-main {
+.overview-main,
+.overview-right {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
 }
 
-.overview-resources {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 4px;
+.mini-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 8px 2px;
+  opacity: 0.8;
+}
+
+.resource-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px 1px 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.resource-row:hover {
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.resource-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-value {
+  min-width: 36px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.resource-total {
+  font-weight: 400;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.resource-step {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.resource-step:hover:not(:disabled) {
+  background: rgba(128, 128, 128, 0.2);
+}
+
+.resource-step:disabled {
+  opacity: 0.3;
 }
 
 .conditional-note {
