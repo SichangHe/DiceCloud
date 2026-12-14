@@ -375,6 +375,12 @@ export default {
   letter-spacing: 0.04em;
 }
 
+.action-row .action-use-btn.v-btn.v-btn--disabled.v-btn--has-bg,
+.action-row .action-use-btn.v-btn.v-btn--disabled {
+  background-color: rgba(128, 128, 128, 0.35) !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
 .action-main {
   flex: 1 1 auto;
   min-width: 0;

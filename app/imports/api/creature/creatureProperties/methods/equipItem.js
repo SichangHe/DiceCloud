@@ -2,7 +2,7 @@ import { ValidatedMethod } from 'meteor/mdg:validated-method';
 import CreatureProperties from '/imports/api/creature/creatureProperties/CreatureProperties';
 import { RateLimiterMixin } from 'ddp-rate-limiter-mixin';
 import { assertEditPermission } from '/imports/api/sharing/sharingPermissions';
-import { organizeDoc } from '/imports/api/parenting/organizeMethods';
+import { changeParent } from '/imports/api/parenting/parentingFunctions';
 import getRootCreatureAncestor from '/imports/api/creature/creatureProperties/getRootCreatureAncestor';
 import BUILT_IN_TAGS from '/imports/constants/BUILT_IN_TAGS';
 import getParentRefByTag from './getParentByTag';
@@ -21,7 +21,7 @@ const equipItem = new ValidatedMethod({
     numRequests: 5,
     timeInterval: 5000,
   },
-  run({ _id, equipped }) {
+  async run({ _id, equipped }) {
     let item = CreatureProperties.findOne(_id);
     if (item.type !== 'item') throw new Meteor.Error('wrong type',
       'Equip and unequip can only be performed on items');
@@ -36,15 +36,11 @@ const equipItem = new ValidatedMethod({
     let parentRef = getParentRefByTag(creature._id, tag);
     if (!parentRef) parentRef = { id: creature._id, collection: 'creatures' };
 
-    organizeDoc.callAsync({
-      docRef: {
-        id: _id,
-        collection: 'creatureProperties',
-      },
-      parentRef,
-      order: Number.MAX_SAFE_INTEGER,
-      skipRecompute: true,
-    });
+    // Move it under the equipment or carried folder, organizeDoc no longer exists
+    const parent = parentRef.collection === 'creatureProperties'
+      ? CreatureProperties.findOne(parentRef.id)
+      : null;
+    return changeParent(CreatureProperties.findOne(_id), parent, CreatureProperties);
   },
 });
 

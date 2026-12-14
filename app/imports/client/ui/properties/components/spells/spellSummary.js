@@ -97,11 +97,17 @@ export default function spellSummary(spell) {
   } else if (textHealing) {
     facts.push({ key: 'damage', text: `${textHealing[1].replace(/\s+/g, '')} heal`, color: damageColor('healing'), title: 'Healing' });
   } else {
-    const damage = damages.find(d => /^\d+d\d+/.test(d.amount?.value || '') || typeof d.amount?.value === 'number');
+    const damage = damages.find(d => /^\d*d\d+/.test(d.amount?.value || '') || typeof d.amount?.value === 'number');
     if (damage) {
+      // Weapons keep their ability modifier as an effect on the amount
+      let amount = String(damage.amount.value).replace(/^d/, '1d').replace(/\s+/g, '');
+      const bonus = (damage.amount.effects || [])
+        .filter(e => e.operation === 'add' && typeof e.amount?.value === 'number')
+        .reduce((sum, e) => sum + e.amount.value, 0);
+      if (bonus) amount += bonus > 0 ? `+${bonus}` : `${bonus}`;
       facts.push({
         key: 'damage',
-        text: `${damage.amount.value} ${damage.damageType === 'healing' ? 'heal' : damage.damageType || ''}`.trim(),
+        text: `${amount} ${damage.damageType === 'healing' ? 'heal' : damage.damageType || ''}`.trim(),
         color: damageColor(damage.damageType),
         title: 'Damage',
       });
