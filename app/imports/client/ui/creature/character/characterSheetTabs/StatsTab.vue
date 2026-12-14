@@ -1,13 +1,19 @@
 <template lang="html">
   <div
     v-if="properties"
-    class="stats-tab ma-2"
+    class="stats-tab"
   >
-    <div
-      v-if="properties.attribute.healthBar && properties.attribute.healthBar.length"
-      class="px-2 pt-2"
-    >
-      <v-card class="pa-2">
+    <div class="stats-header">
+      <ability-strip
+        class="stats-header-abilities"
+        :abilities="properties.attribute.ability || []"
+        :stats="headlineStats"
+        @click-property="clickProperty"
+      />
+      <v-card
+        v-if="properties.attribute.healthBar && properties.attribute.healthBar.length"
+        class="stats-header-health px-2 py-1"
+      >
         <health-bar
           v-for="healthBar in properties.attribute.healthBar"
           :key="healthBar._id"
@@ -90,28 +96,6 @@
       </div>
 
       <div
-        v-if="properties.attribute.ability && properties.attribute.ability.length"
-        class="ability-scores"
-      >
-        <v-card>
-          <v-list>
-            <template v-for="(ability, index) in properties.attribute.ability">
-              <v-divider
-                v-if="index !== 0"
-                :key="index"
-              />
-              <ability-list-tile
-                :key="ability._id"
-                :model="ability"
-                :data-id="ability._id"
-                @click="clickProperty({_id: ability._id})"
-              />
-            </template>
-          </v-list>
-        </v-card>
-      </div>
-
-      <div
         v-for="toggle in properties.toggle"
         :key="toggle._id"
         class="toggle"
@@ -123,42 +107,8 @@
         />
       </div>
 
-      <div
-        v-for="stat in properties.attribute.stat"
-        :key="stat._id"
-        class="stat"
-      >
-        <attribute-card
-          :model="stat"
-          :data-id="stat._id"
-          @click="clickProperty({_id: stat._id})"
-        />
-      </div>
 
-      <div
-        v-for="modifier in properties.attribute.modifier"
-        :key="modifier._id"
-        class="modifier"
-      >
-        <attribute-card
-          :model="modifier"
-          :data-id="modifier._id"
-          @click="clickProperty({_id: modifier._id})"
-        />
-      </div>
 
-      <div
-        v-for="check in properties.skill.check"
-        :key="check._id"
-        class="check"
-      >
-        <attribute-card
-          modifier
-          :model="check"
-          :data-id="check._id"
-          @click="clickProperty({_id: check._id})"
-        />
-      </div>
 
       <div
         v-if="properties.attribute.hitDice && properties.attribute.hitDice.length"
@@ -231,15 +181,15 @@
               @click="clickProperty({_id: save._id})"
             />
             <v-list-item
-              v-for="(effect, index) in saveConditionals"
-              :key="effect._id"
+              v-for="effect in saveConditionals"
+              :key="effect.text"
               :data-id="effect._id"
-              :class="{'mt-2': !index}"
+              class="conditional-note"
               @click="clickProperty({_id: effect._id})"
             >
               <v-list-item-content>
                 <v-list-item-subtitle style="white-space: unset;">
-                  {{ effect.text }}
+                  * {{ effect.text }}
                 </v-list-item-subtitle>
               </v-list-item-content>
             </v-list-item>
@@ -262,15 +212,15 @@
               @click="clickProperty({_id: skill._id})"
             />
             <v-list-item
-              v-for="(effect, index) in skillConditionals"
-              :key="effect._id"
+              v-for="effect in skillConditionals"
+              :key="effect.text"
               :data-id="effect._id"
-              :class="{'mt-2': !index}"
+              class="conditional-note"
               @click="clickProperty({_id: effect._id})"
             >
               <v-list-item-content>
                 <v-list-item-subtitle style="white-space: unset;">
-                  {{ effect.text }}
+                  * {{ effect.text }}
                 </v-list-item-subtitle>
               </v-list-item-content>
             </v-list-item>
@@ -393,8 +343,7 @@
 import Creatures from '/imports/api/creature/creatures/Creatures';
 import softRemoveProperty from '/imports/api/creature/creatureProperties/methods/softRemoveProperty';
 import HealthBar from '/imports/client/ui/properties/components/attributes/HealthBar.vue';
-import AttributeCard from '/imports/client/ui/properties/components/attributes/AttributeCard.vue';
-import AbilityListTile from '/imports/client/ui/properties/components/attributes/AbilityListTile.vue';
+import AbilityStrip from '/imports/client/ui/properties/components/attributes/AbilityStrip.vue';
 import ColumnLayout from '/imports/client/ui/components/ColumnLayout.vue';
 import DamageMultiplierCard from '/imports/client/ui/properties/components/damageMultipliers/DamageMultiplierCard.vue';
 import HitDiceListTile from '/imports/client/ui/properties/components/attributes/HitDiceListTile.vue';
@@ -423,6 +372,21 @@ function walkDown(forest, callback){
       stack.push(...[...node.children].reverse());
     }
   }
+}
+
+/**
+ * The notes that the asterisks on skills and saves point to. The engine
+ * stores them as conditionalBenefits; older data has conditional effects.
+ */
+function conditionalNotes(props) {
+  const notes = [];
+  props?.forEach(prop => {
+    prop.conditionalBenefits?.forEach(text => notes.push({ _id: prop._id, text }));
+    prop.effects?.forEach(effect => {
+      if (effect.operation === 'conditional') notes.push({ _id: effect._id, text: effect.text });
+    });
+  });
+  return uniqBy(notes, 'text');
 }
 
 const propertyHandlers = {
@@ -471,8 +435,7 @@ export default {
     HealthBar,
     RestButton,
     BuffListItem,
-    AbilityListTile,
-    AttributeCard,
+    AbilityStrip,
     ColumnLayout,
     DamageMultiplierCard,
     HitDiceListTile,
@@ -495,27 +458,19 @@ export default {
     }
   },
   computed: {
-    saveConditionals(){
-      const conditionals = [];
-      this.properties.skill?.save?.forEach(prop => {
-        prop?.effects?.forEach(effect => {
-          if (effect.operation === 'conditional') {
-            conditionals.push(effect);
-          }
-        });
-      });
-      return uniqBy(conditionals, '_id');
+    headlineStats() {
+      const p = this.properties;
+      return [
+        ...(p.attribute.stat || []),
+        ...(p.attribute.modifier || []).map(m => ({ ...m, modifierStyle: true })),
+        ...(p.skill.check || []).map(c => ({ ...c, modifierStyle: true })),
+      ];
     },
-    skillConditionals(){
-      const conditionals = [];
-      this.properties.skill?.skill?.forEach(prop => {
-        prop?.effects?.forEach(effect => {
-          if (effect.operation === 'conditional') {
-            conditionals.push(effect);
-          }
-        });
-      });
-      return uniqBy(conditionals, '_id');
+    saveConditionals() {
+      return conditionalNotes(this.properties.skill?.save);
+    },
+    skillConditionals() {
+      return conditionalNotes(this.properties.skill?.skill);
     },
   },
   meteor: {
@@ -649,3 +604,24 @@ export default {
   },
 };
 </script>
+
+<style lang="css" scoped>
+.stats-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 4px 0;
+  align-items: stretch;
+}
+
+.stats-header-abilities {
+  flex: 3 1 560px;
+}
+
+.stats-header-health {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+</style>

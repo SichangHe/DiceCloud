@@ -8,6 +8,7 @@
     clipped-right
     :extended="$vuetify.breakpoint.smAndUp"
     :tabs="$vuetify.breakpoint.smAndUp"
+    extension-height="36"
     dense
   >
     <v-app-bar-nav-icon @click="toggleDrawer" />
@@ -130,6 +131,7 @@
           style="min-width: 0"
           centered
           grow
+          height="36"
           max="100px"
           :color="$vuetify.theme.themes.dark.primary"
           :value="$store.getters.tabById($route.params.id)"

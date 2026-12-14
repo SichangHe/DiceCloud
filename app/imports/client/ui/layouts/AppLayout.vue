@@ -3,6 +3,7 @@
     <v-navigation-drawer
       v-model="drawer"
       app
+      :temporary="onCharacterSheet"
     >
       <Sidebar />
     </v-navigation-drawer>
@@ -79,9 +80,14 @@ export default {
     return {
       name: 'Home',
       tabs: 0,
+      staticMode: STATIC_MODE,
     }
   },
   computed: {
+    // The sheet needs the width: keep the menu out of the way there
+    onCharacterSheet() {
+      return this.$route.path.startsWith('/character/');
+    },
     drawer: {
       get() {
         return this.$store.state.drawer;
@@ -108,6 +114,12 @@ export default {
           const deviceDarkMode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           this.$vuetify.theme.dark = !!deviceDarkMode;
         }
+      },
+    },
+    onCharacterSheet: {
+      immediate: true,
+      handler(value) {
+        if (value) this.$store.commit('setDrawer', false);
       },
     },
     '$route'(to) {

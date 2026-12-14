@@ -1,0 +1,234 @@
+/*
+ * Compact character sheet: tighter cards, lists and type so a whole sheet
+ * fits on one laptop screen, closer to D&D Beyond's density.
+ */
+.character-sheet {
+  /* Type scale: 14px text, 12px secondary text, 11px labels */
+  font-size: 14px;
+}
+
+.character-sheet .v-card__title {
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.character-sheet .v-card__text {
+  padding: 4px 8px;
+  font-size: 14px;
+}
+
+.character-sheet .v-card__actions {
+  padding: 2px 4px;
+}
+
+.character-sheet .v-list {
+  padding-top: 0;
+  padding-bottom: 2px;
+}
+
+.character-sheet .v-subheader {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.character-sheet .v-list-item {
+  min-height: 26px;
+  padding: 0 8px;
+}
+
+.character-sheet .v-list-item__content {
+  padding: 2px 0;
+}
+
+.character-sheet .v-list-item__title {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.character-sheet .v-list-item__subtitle {
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.character-sheet .v-list-item__avatar,
+.character-sheet .v-list-item__action {
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
+
+.character-sheet .v-list-item__avatar {
+  min-width: 24px;
+  height: 24px !important;
+  width: 24px !important;
+}
+
+.character-sheet .v-list-item__avatar:first-child {
+  margin-right: 8px;
+}
+
+.character-sheet .v-list-item__action:first-child {
+  margin-right: 8px;
+}
+
+.character-sheet .v-btn:not(.v-btn--round).v-size--default {
+  height: 28px;
+}
+
+.character-sheet .text-h4 {
+  font-size: 1.6rem !important;
+  line-height: 1.2;
+}
+
+.character-sheet .text-h5 {
+  font-size: 1.2rem !important;
+}
+
+.character-sheet .text-h6 {
+  font-size: 1rem !important;
+}
+
+.character-sheet .v-card {
+  border-radius: 4px;
+}
+
+.character-sheet .v-expansion-panel-header {
+  min-height: 32px;
+  padding: 4px 8px;
+}
+
+.character-sheet .v-expansion-panel-content__wrap {
+  padding: 0 8px 4px;
+}
+
+/* Icon buttons, radios, checkboxes and other form controls */
+.character-sheet .v-btn--icon.v-size--default {
+  height: 24px;
+  width: 24px;
+}
+
+.character-sheet .v-btn--icon.v-size--default .v-icon {
+  font-size: 20px;
+  height: 20px;
+  width: 20px;
+}
+
+.character-sheet .v-list--two-line .v-list-item,
+.character-sheet .v-list-item--two-line {
+  min-height: 30px;
+}
+
+.character-sheet .v-list--three-line .v-list-item,
+.character-sheet .v-list-item--three-line {
+  min-height: 36px;
+}
+
+.character-sheet .v-input--selection-controls {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.character-sheet .v-input--selection-controls__input {
+  margin-right: 4px;
+}
+
+.character-sheet .v-input__slot {
+  margin-bottom: 0;
+}
+
+.character-sheet .v-input .v-messages,
+.character-sheet .v-text-field__details {
+  display: none;
+}
+
+.character-sheet .v-input--checkbox .v-label,
+.character-sheet .v-input--radio-group .v-label {
+  font-size: 14px;
+}
+
+.character-sheet .v-treeview-node__root {
+  min-height: 26px;
+}
+
+.character-sheet .v-treeview-node__level,
+.character-sheet .v-treeview-node__toggle,
+.character-sheet .v-treeview-node__checkbox {
+  width: 16px;
+}
+
+/* Spell slots: bubbles and level label on one line */
+.character-sheet .spell-slot-list-tile .v-list-item__content {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.character-sheet .spell-slot-list-tile .v-list-item__content > * {
+  flex: 0 0 auto;
+  margin-bottom: 0 !important;
+}
+
+.character-sheet .spell-slot-list-tile .v-list-item__subtitle {
+  width: 64px;
+}
+
+.character-sheet .slot-bubbles .v-icon {
+  font-size: 18px;
+}
+
+/* Skills, saves and proficiencies: one tight row each */
+.character-sheet .skill-list-tile {
+  min-height: 22px !important;
+}
+
+.character-sheet .skill-list-tile .v-btn {
+  height: 22px !important;
+  min-height: 22px;
+}
+
+.character-sheet .skill-list-tile .prof-icon,
+.character-sheet .skill-list-tile .prof-icon.v-icon {
+  font-size: 15px !important;
+  min-width: 20px;
+}
+
+.character-sheet .skill-list-tile .v-list-item__title {
+  font-size: 14px;
+}
+
+/* Hit dice and resource counters */
+.character-sheet .resource-card .v-card__text,
+.character-sheet .hit-dice .v-list-item {
+  min-height: 32px;
+}
+
+.character-sheet .spell.v-list-item {
+  min-height: 36px;
+}
+
+.character-sheet .spell .v-list-item__avatar {
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
+
+/* Increment and decrement arrows on hit dice, resources and health */
+.character-sheet .buttons .v-btn--icon.v-size--small,
+.character-sheet .v-btn--icon.v-size--small {
+  height: 18px;
+  width: 18px;
+}
+
+.character-sheet .buttons .v-btn--icon.v-size--small .v-icon {
+  font-size: 18px;
+}
+
+.character-sheet .conditional-note.v-list-item {
+  min-height: 0;
+  padding-top: 2px;
+}

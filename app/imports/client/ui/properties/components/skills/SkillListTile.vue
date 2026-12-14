@@ -1,7 +1,7 @@
 <template lang="html">
   <v-list-item
     class="skill-list-tile pl-0"
-    style="min-height: 36px;"
+    style="min-height: 30px;"
     v-on="hasClickListener ? {click} : {}"
   >
     <v-list-item-content class="py-0">
@@ -41,6 +41,15 @@
           :value="model.proficiency"
           class="prof-icon ml-3 mr-2"
         />
+        <span
+          v-if="model.ability && abilityShort"
+          class="ability-chip mr-2 flex-shrink-0"
+          :style="{ color: abilityColorValue, borderColor: abilityColorValue }"
+        ><v-icon
+          x-small
+          class="ability-chip-icon"
+          :style="{ color: abilityColorValue }"
+        >{{ abilityIconValue }}</v-icon>{{ abilityShort }}</span>
         <div class="text-truncate">
           {{ model.name }}
           <template v-if="model.conditionalBenefits && model.conditionalBenefits.length">
@@ -60,6 +69,7 @@ import ProficiencyIcon from '/imports/client/ui/properties/shared/ProficiencyIco
 import numberToSignedString from '/imports/api/utility/numberToSignedString';
 import doAction from '/imports/client/ui/creature/actions/doAction';
 import { snackbar } from '/imports/client/ui/components/snackbars/SnackbarQueue';
+import { abilityColor, abilityIcon, abilityShortName } from '/imports/client/ui/utility/statColors';
 
 export default {
   components: {
@@ -93,6 +103,15 @@ export default {
     },
     hasClickListener() {
       return this.$listeners && this.$listeners.click
+    },
+    abilityColorValue() {
+      return abilityColor(this.model.ability);
+    },
+    abilityIconValue() {
+      return abilityIcon(this.model.ability);
+    },
+    abilityShort() {
+      return abilityColor(this.model.ability) && abilityShortName(this.model.ability);
     },
     passiveScore() {
       return 10 + this.model.value + this.model.passiveBonus;
@@ -128,6 +147,21 @@ export default {
 </script>
 
 <style lang="css" scoped>
+.ability-chip {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border: 1px solid;
+  border-radius: 4px;
+  padding: 0 3px;
+  line-height: 15px;
+}
+
+.ability-chip-icon {
+  margin-right: 1px;
+  vertical-align: -1px;
+}
+
 .prof-icon {
   min-width: 30px;
 }

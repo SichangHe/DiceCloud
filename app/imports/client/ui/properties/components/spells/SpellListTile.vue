@@ -5,7 +5,11 @@
     :disabled="disabled"
     v-on="hasClickListener ? {click} : {}"
   >
-    <v-list-item-avatar class="spell-avatar">
+    <v-list-item-avatar
+      class="spell-avatar"
+      :style="schoolColor ? { borderLeft: `3px solid ${schoolColor}` } : {}"
+      :title="model.school"
+    >
       <property-icon
         class="mr-2"
         :model="model"
@@ -17,9 +21,26 @@
       <v-list-item-title>
         {{ title }}
       </v-list-item-title>
-      <v-list-item-subtitle v-if="spellComponents">
-        {{ spellComponents }}
-      </v-list-item-subtitle>
+      <div class="spell-facts">
+        <span
+          v-for="fact in facts"
+          :key="fact.key"
+          class="spell-fact"
+          :title="fact.title"
+          :style="fact.color ? { color: fact.color } : {}"
+        >
+          <v-icon
+            v-if="fact.icon"
+            x-small
+            class="spell-fact-icon"
+            :style="fact.color ? { color: fact.color } : {}"
+          >{{ fact.icon }}</v-icon>{{ fact.text }}</span>
+        <span
+          v-if="spellComponents"
+          class="spell-fact spell-components"
+          :title="model.material ? `Material: ${model.material}` : 'Components'"
+        >{{ spellComponents }}</span>
+      </div>
     </v-list-item-content>
     <v-list-item-action v-if="preparingSpells || showInfoButton">
       <smart-checkbox
@@ -46,6 +67,8 @@
 <script lang="js">
 import treeNodeViewMixin from '/imports/client/ui/properties/treeNodeViews/treeNodeViewMixin';
 import updateCreatureProperty from '/imports/api/creature/creatureProperties/methods/updateCreatureProperty';
+import spellSummary from '/imports/client/ui/properties/components/spells/spellSummary';
+import { schoolColor } from '/imports/client/ui/utility/statColors';
 
 export default {
   mixins: [treeNodeViewMixin],
@@ -67,8 +90,16 @@ export default {
       if (this.model.concentration) components.push('C');
       if (this.model.verbal) components.push('V');
       if (this.model.somatic) components.push('S');
-      if (this.model.material) components.push(`M (${this.model.material})`);
-      return components.join(', ');
+      if (this.model.material) components.push('M');
+      return components.join(' ');
+    },
+    schoolColor() {
+      return schoolColor(this.model.school);
+    },
+  },
+  meteor: {
+    facts() {
+      return spellSummary(this.model);
     },
   },
   methods: {
@@ -89,6 +120,32 @@ export default {
 <style lang="css" scoped>
 .spell-avatar {
   min-width: 32px;
+  border-radius: 0 !important;
+  padding-left: 2px;
+}
+
+.spell-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0.9;
+}
+
+.spell-fact {
+  white-space: nowrap;
+}
+
+.spell-fact-icon {
+  margin-right: 2px;
+  vertical-align: -1px;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.spell-components {
+  opacity: 0.6;
 }
 
 .spell {

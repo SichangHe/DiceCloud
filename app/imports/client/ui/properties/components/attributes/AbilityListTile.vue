@@ -1,6 +1,7 @@
 <template lang="html">
   <v-list-item
     class="ability-list-tile pl-0"
+    :style="color ? `border-left: 4px solid ${color}` : ''"
     v-on="hasClickListener ? {click} : {}"
   >
     <v-list-item-action
@@ -8,16 +9,19 @@
       style="min-width: 40px;"
     >
       <v-btn
-        class="mr-4 py-2"
+        class="mr-3 py-1"
         text
-        height="82"
+        height="64"
         :data-id="`check-btn-${model._id}`"
         :loading="checkLoading"
         :disabled="!context.editPermission"
         @click.stop="check"
       >
         <div>
-          <div class="text-h4 mod">
+          <div
+            class="text-h4 mod"
+            :style="color ? `color: ${color}` : ''"
+          >
             <template v-if="swapScoresAndMods">
               <span :class="{'primary--text': model.total !== model.value}">
                 {{ model.value }}
@@ -65,6 +69,7 @@
 import numberToSignedString from '/imports/api/utility/numberToSignedString';
 import { snackbar } from '/imports/client/ui/components/snackbars/SnackbarQueue';
 import doAction from '/imports/client/ui/creature/actions/doAction';
+import { abilityColor } from '/imports/client/ui/utility/statColors';
 
 export default {
   inject: {
@@ -83,6 +88,9 @@ export default {
   computed: {
     hasClickListener() {
       return this.$listeners && this.$listeners.click
+    },
+    color() {
+      return abilityColor(this.model.variableName);
     },
   },
   methods: {
@@ -136,9 +144,15 @@ export default {
   justify-content: center;
 }
 
-.value {
+.mod {
+  font-size: 28px !important;
   font-weight: 600;
-  font-size: 24px !important;
+  line-height: 1.1;
+}
+
+.value {
+  font-weight: 500;
+  font-size: 16px !important;
   color: rgba(0, 0, 0, 0.54);
 }
 
