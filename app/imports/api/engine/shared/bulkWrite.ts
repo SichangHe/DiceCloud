@@ -31,6 +31,7 @@ function writePropertiesSequentially(bulkWriteOps: any[], collection: Mongo.Coll
         bypassCollection2: true,
       });
     }
+    if (op.deleteOne) collection.remove(op.deleteOne.filter);
   });
 }
 

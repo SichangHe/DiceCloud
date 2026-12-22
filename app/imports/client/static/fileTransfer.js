@@ -1,8 +1,10 @@
-// Download and upload JSON files in the browser, for backend-free mode.
-import { exportCreature, exportAllData, importCreatures, replaceAllData } from '/imports/client/static/staticData';
+// Open and download character files in the browser, for backend-free mode.
+import Creatures from '/imports/api/creature/creatures/Creatures';
+import { exportAllData, replaceAllData } from '/imports/client/static/staticData';
+import { exportLoadedCharacter, importCharacterText } from '/imports/client/static/characterFiles';
 
-export function downloadJson(fileName, data) {
-  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+function download(fileName, text) {
+  const blob = new Blob([text], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -14,15 +16,15 @@ export function downloadJson(fileName, data) {
 }
 
 function safeName(name) {
-  return (name || 'character').replace(/[^\w.-]+/g, '_');
+  return (name || 'character').replace(/[^\p{L}\p{N}.-]+/gu, '_');
 }
 
-export function downloadCreature(creature) {
-  downloadJson(`${safeName(creature.name)}.json`, EJSON.toJSONValue(exportCreature(creature._id)));
+export async function downloadCreature(creature) {
+  download(`${safeName(creature.name)}.dnd.json`, await exportLoadedCharacter(creature._id));
 }
 
 export function downloadEverything() {
-  downloadJson('dicecloud-backup.json', EJSON.toJSONValue(exportAllData()));
+  download('dnd-backup.json', EJSON.stringify(exportAllData()));
 }
 
 function pickFile() {
@@ -35,25 +37,50 @@ function pickFile() {
   });
 }
 
-/** Import a character (or a whole backup) from a JSON file the user picks */
-export async function uploadJson() {
-  const file = await pickFile();
-  if (!file) return [];
-  return importJsonText(await file.text());
-}
-
-export function importJsonText(text) {
-  const data = EJSON.fromJSONValue(JSON.parse(text));
+/** Open a character or a whole backup, asking before it replaces anything. Resolves to ids. */
+async function openText(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    throw new Error('That is not a character file (it is not valid JSON).');
+  }
   if (data.users) {
-    replaceAllData(data);
+    if (Creatures.findOne() && !window.confirm('This is a backup. Replace every character in this browser with it?')) return [];
+    replaceAllData(EJSON.fromJSONValue(data));
     return data.creatures?.map(c => c._id) || [];
   }
-  return importCreatures(data);
+  const id = data.id || data.creatures?.[0]?._id;
+  const existing = id && Creatures.findOne(id);
+  if (existing && !window.confirm(`${existing.name} is already in this browser. Replace it with this file? Changes made here since are lost.`)) return [id];
+  return importCharacterText(text);
 }
 
-/** Import from a URL, e.g. a raw GitHub file */
-export async function importFromUrl(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Could not fetch ${url}: ${response.status}`);
-  return importJsonText(await response.text());
+export async function openFile() {
+  const file = await pickFile();
+  return file ? openText(await file.text()) : [];
+}
+
+/** GitHub's page about a file is not the file */
+function rawUrl(url) {
+  return url.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:blob|raw)\//, 'https://raw.githubusercontent.com/$1/');
+}
+
+// 🧑 "pointing to a file on the internet that. The UI will fetch"
+export async function openUrl(url) {
+  let address;
+  try {
+    address = new URL(rawUrl(url.trim()));
+  } catch (e) {
+    throw new Error('That is not a link. It should start with https://');
+  }
+  if (!['http:', 'https:'].includes(address.protocol)) throw new Error('The link should start with https://');
+  let response;
+  try {
+    response = await fetch(address, { credentials: 'omit' });
+  } catch (e) {
+    throw new Error(`Could not read ${address.host}. It may be offline or not let other sites read its files; download the file and open it instead.`);
+  }
+  if (!response.ok) throw new Error(`${address.host} answered ${response.status} for that link.`);
+  return openText(await response.text());
 }

@@ -1,0 +1,32 @@
+import LibraryCollections from '/imports/api/library/LibraryCollections';
+import Libraries from '/imports/api/library/Libraries';
+
+/** Starting points for a new character, from the bundled Libraries of Vexus */
+export const RULESETS = [
+  {
+    id: '2024',
+    title: '2024 rules (5.5e)',
+    collectionId: '5EKp4S55tDzRivSLn',
+    baseNodeId: 'QHm2JLhrEywQ4EhDa',
+    // Core Sourcebooks (2024)
+    sourceNodeId: 'zrFjzGaHwaQnrxRjK',
+  }, {
+    id: '2014',
+    title: '2014 rules (5e)',
+    collectionId: 'jp6xTaHDZK4ELYzvN',
+    baseNodeId: 'oTSfYuom8R54MvpBZ',
+    // Bundle: All
+    sourceNodeId: 'cAZhwQLtavsPARHxF',
+  },
+];
+
+/** Libraries a character may pick from: its own selection, or everything loaded */
+export function characterLibraryIds(creature) {
+  const allowed = new Set(creature?.allowedLibraries || []);
+  LibraryCollections.find({
+    _id: { $in: creature?.allowedLibraryCollections || [] },
+  }).forEach(collection => collection.libraries.forEach(id => allowed.add(id)));
+  const loaded = Libraries.find({}, { fields: { _id: 1 } }).map(lib => lib._id);
+  const usable = loaded.filter(id => allowed.has(id));
+  return usable.length ? usable : loaded;
+}

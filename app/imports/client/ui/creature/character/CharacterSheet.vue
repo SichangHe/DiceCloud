@@ -117,6 +117,7 @@
       <v-btn>
         <span>Build</span>
         <v-icon>mdi-wrench</v-icon>
+        <pending-badge :creature-id="creatureId" />
       </v-btn>
       <v-btn v-if="creature.settings.showTreeTab">
         <span>Tree</span>
@@ -135,6 +136,7 @@ import FeaturesTab from '/imports/client/ui/creature/character/characterSheetTab
 import InventoryTab from '/imports/client/ui/creature/character/characterSheetTabs/InventoryTab.vue';
 import SpellsTab from '/imports/client/ui/creature/character/characterSheetTabs/SpellsTab.vue';
 import CharacterTab from '/imports/client/ui/creature/character/characterSheetTabs/JournalTab.vue';
+import PendingBadge from '/imports/client/ui/creature/builder/PendingBadge.vue';
 import BuildTab from '/imports/client/ui/creature/character/characterSheetTabs/BuildTab.vue';
 import TreeTab from '/imports/client/ui/creature/character/characterSheetTabs/TreeTab.vue';
 import { assertEditPermission } from '/imports/api/creature/creatures/creaturePermissions';
@@ -152,6 +154,7 @@ export default {
     InventoryTab,
     CharacterTab,
     BuildTab,
+    PendingBadge,
     TreeTab,
     CharacterSheetFab,
   },

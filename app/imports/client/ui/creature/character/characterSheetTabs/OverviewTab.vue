@@ -7,27 +7,14 @@
         :stats="headlineStats"
         @click-property="clickProperty"
       >
-        <div
+        <hp-box
           v-for="healthBar in healthBars"
           :key="healthBar._id"
-          class="overview-health"
-          :data-id="healthBar._id"
-          :title="`${healthBar.name}: click to change`"
+          :model="healthBar"
+          :editable="context.editPermission"
           @click="clickProperty({_id: healthBar._id})"
-        >
-          <div class="hp-label">
-            {{ healthBar.name === 'Hit Points' ? 'HP' : healthBar.name }}
-          </div>
-          <div class="hp-value">
-            {{ healthBar.value }}<span class="hp-total">/{{ healthBar.total }}</span>
-          </div>
-          <div class="hp-bar">
-            <div
-              class="hp-fill"
-              :style="{ width: `${Math.max(0, Math.min(100, 100 * healthBar.value / (healthBar.total || 1)))}%`, background: hpColor(healthBar) }"
-            />
-          </div>
-        </div>
+          @change="change => incrementChange(healthBar._id, change)"
+        />
       </ability-strip>
     </div>
     <div
@@ -196,6 +183,7 @@ import AbilityStrip from '/imports/client/ui/properties/components/attributes/Ab
 import SkillListTile from '/imports/client/ui/properties/components/skills/SkillListTile.vue';
 import DamageMultiplierCard from '/imports/client/ui/properties/components/damageMultipliers/DamageMultiplierCard.vue';
 import BuffListItem from '/imports/client/ui/properties/components/buffs/BuffListItem.vue';
+import HpBox from '/imports/client/ui/creature/character/play/HpBox.vue';
 import RestButton from '/imports/client/ui/creature/RestButton.vue';
 import ActionGroups from '/imports/client/ui/creature/character/play/ActionGroups.vue';
 import softRemoveProperty from '/imports/api/creature/creatureProperties/methods/softRemoveProperty';
@@ -214,6 +202,7 @@ export default {
     context: { default: {} },
   },
   components: {
+    HpBox,
     AbilityStrip,
     SkillListTile,
     DamageMultiplierCard,
@@ -296,12 +285,6 @@ export default {
     },
   },
   methods: {
-    hpColor(bar) {
-      const fraction = bar.value / (bar.total || 1);
-      if (fraction > 0.5) return '#43a047';
-      if (fraction > 0.25) return '#f9a825';
-      return '#e53935';
-    },
     notes(props) {
       const notes = [];
       props.forEach(prop => prop.conditionalBenefits?.forEach(text => notes.push({ text })));
@@ -358,51 +341,6 @@ export default {
   flex: 1 1 auto;
 }
 
-.overview-health {
-  flex: 0 0 110px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  border-radius: 4px;
-  padding: 1px 6px 3px;
-  text-align: center;
-  cursor: pointer;
-  line-height: 1.1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.hp-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-.hp-value {
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.hp-total {
-  font-size: 12px;
-  font-weight: 400;
-  opacity: 0.7;
-}
-
-.hp-bar {
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(128, 128, 128, 0.25);
-  overflow: hidden;
-}
-
-.hp-fill {
-  height: 100%;
-}
-
-.theme--light .overview-health {
-  background: #fff;
-}
-
 .overview-body {
   display: grid;
   grid-template-columns: minmax(230px, 270px) minmax(0, 1fr);
@@ -420,7 +358,8 @@ export default {
 }
 
 @container (max-width: 640px) {
-  .overview-body {
+  /* Scoping skips container queries, so match the specificity it adds above */
+  .overview-tab .overview-body {
     grid-template-columns: minmax(0, 1fr);
   }
 }

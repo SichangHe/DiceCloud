@@ -49,9 +49,9 @@
               :folders="folders"
             />
           </v-card>
-          <div class="layout justify-end mt-2">
+          <div class="d-flex flex-wrap justify-end mt-2">
             <v-btn
-              v-if="showImportButton"
+              v-if="showImportButton && !staticMode"
               text
               data-id="import-character-button"
               @click="importCharacter"
@@ -61,9 +61,15 @@
             <template v-if="staticMode">
               <v-btn
                 text
-                @click="importJsonFile"
+                @click="openCharacterFile"
               >
-                import JSON file
+                open file
+              </v-btn>
+              <v-btn
+                text
+                to="/open"
+              >
+                open link
               </v-btn>
               <v-btn
                 text
@@ -109,7 +115,7 @@ import ArchiveButton from '/imports/client/ui/creature/creatureList/ArchiveButto
 import getCreatureUrlName from '/imports/api/creature/creatures/getCreatureUrlName';
 import { uniq, flatten } from 'lodash';
 import STATIC_MODE from '/imports/constants/STATIC_MODE';
-import { uploadJson, downloadEverything } from '/imports/client/static/fileTransfer';
+import { openFile, downloadEverything } from '/imports/client/static/fileTransfer';
 
 const characterTransform = function (char) {
   char.url = `/character/${char._id}/${getCreatureUrlName(char)}`;
@@ -194,9 +200,9 @@ export default {
   },
   methods: {
     downloadEverything,
-    async importJsonFile() {
+    async openCharacterFile() {
       try {
-        const ids = await uploadJson();
+        const ids = await openFile();
         if (ids.length === 1) this.$router.push(`/character/${ids[0]}`);
       } catch (e) {
         console.error(e);

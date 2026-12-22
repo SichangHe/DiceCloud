@@ -1,32 +1,80 @@
 <template lang="html">
-  <div
-    class="hp-box"
-    :data-id="model._id"
-    :title="`${model.name}: click to change`"
-    @click="$emit('click')"
+  <v-menu
+    v-model="open"
+    offset-y
+    :close-on-content-click="false"
   >
-    <div class="hp-label">
-      {{ model.name === 'Hit Points' ? 'HP' : model.name }}
-    </div>
-    <div class="hp-value">
-      {{ model.value }}<span class="hp-total">/{{ model.total }}</span>
-    </div>
-    <div class="hp-bar">
-      <div
-        class="hp-fill"
-        :style="{ width: `${fraction * 100}%`, background: color }"
-      />
-    </div>
-  </div>
+    <template #activator="{ on, attrs }">
+      <button
+        type="button"
+        class="hp-box"
+        :data-id="model._id"
+        :title="`${model.name}: damage or heal`"
+        v-bind="attrs"
+        v-on="on"
+      >
+        <span class="hp-label">{{ model.name === 'Hit Points' ? 'HP' : model.name }}</span>
+        <span class="hp-value">{{ model.value }}<span class="hp-total">/{{ model.total }}</span></span>
+        <span class="hp-bar">
+          <span
+            class="hp-fill"
+            :style="{ width: `${fraction * 100}%`, background: color }"
+          />
+        </span>
+      </button>
+    </template>
+    <v-card class="hp-menu">
+      <form @submit.prevent="change(-1)">
+        <v-text-field
+          v-if="open"
+          v-model.number="amount"
+          type="number"
+          min="1"
+          autofocus
+          outlined
+          dense
+          hide-details
+          label="How much?"
+          :disabled="!editable"
+        />
+        <v-btn
+          type="submit"
+          color="error"
+          :disabled="!valid"
+        >
+          Damage
+        </v-btn>
+        <v-btn
+          color="success"
+          :disabled="!valid"
+          @click="change(1)"
+        >
+          Heal
+        </v-btn>
+      </form>
+      <v-btn
+        text
+        small
+        @click="open = false; $emit('click')"
+      >
+        Details
+      </v-btn>
+    </v-card>
+  </v-menu>
 </template>
 
 <script lang="js">
-/** A compact health box for the header strip */
+/** A compact health box; clicking it takes damage or heals */
 export default {
   props: {
     model: { type: Object, required: true },
+    editable: Boolean,
   },
+  data: () => ({ open: false, amount: undefined }),
   computed: {
+    valid() {
+      return this.editable && Number.isInteger(this.amount) && this.amount > 0;
+    },
     fraction() {
       return Math.max(0, Math.min(1, this.model.value / (this.model.total || 1)));
     },
@@ -34,6 +82,14 @@ export default {
       if (this.fraction > 0.5) return '#43a047';
       if (this.fraction > 0.25) return '#f9a825';
       return '#e53935';
+    },
+  },
+  methods: {
+    change(sign) {
+      if (!this.valid) return;
+      this.$emit('change', { type: 'increment', value: sign * this.amount });
+      this.amount = undefined;
+      this.open = false;
     },
   },
 };
@@ -85,7 +141,19 @@ export default {
   overflow: hidden;
 }
 
+.hp-menu {
+  padding: 8px;
+}
+
+.hp-menu form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+}
+
 .hp-fill {
+  display: block;
   height: 100%;
 }
 </style>

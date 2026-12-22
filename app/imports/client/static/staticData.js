@@ -20,6 +20,9 @@ import Experiences from '/imports/api/creature/experience/Experiences';
 import CreatureLogs from '/imports/api/creature/log/CreatureLogs';
 import Libraries from '/imports/api/library/Libraries';
 import LibraryNodes from '/imports/api/library/LibraryNodes';
+import LibraryCollections from '/imports/api/library/LibraryCollections';
+import { withoutComputedFields } from '/imports/api/builder/compactCharacter';
+import { characterLibraryIds } from '/imports/api/builder/rulesets';
 import computeCreature from '/imports/api/engine/computeCreature';
 import { loadCreature } from '/imports/api/engine/loadCreatures';
 import { rebuildCreatureNestedSets } from '/imports/api/parenting/parentingFunctions';
@@ -55,9 +58,31 @@ function readStore(key) {
   }
 }
 
+const LOGS_KEPT = 100; // per character
+
+/**
+ * What to remember: browser storage holds about 5 MB, so leave out what the
+ * engine computes again when a character is opened
+ */
+function savedDocs(key, collection) {
+  if (key === 'creatureVariables') return [];
+  if (key === 'creatureProperties') {
+    return collection.find({ removed: { $ne: true } }).map(withoutComputedFields);
+  }
+  if (key === 'creatures') return collection.find({}).map(({ computeVersion, ...doc }) => doc);
+  if (key === 'creatureLogs') {
+    const nKept = {};
+    return collection.find({}, { sort: { date: -1 } }).fetch().filter(log => {
+      nKept[log.creatureId] = (nKept[log.creatureId] || 0) + 1;
+      return nKept[log.creatureId] <= LOGS_KEPT;
+    });
+  }
+  return collection.find({}).fetch();
+}
+
 function writeStore(key, collection) {
   try {
-    localStorage.setItem(STORAGE_PREFIX + key, EJSON.stringify(collection.find({}).fetch()));
+    localStorage.setItem(STORAGE_PREFIX + key, EJSON.stringify(savedDocs(key, collection)));
   } catch (e) {
     console.error('Could not save ' + key, e);
     if (!writeStore.warned) {
@@ -162,8 +187,8 @@ function publishFillerFilter(name, [slotId, searchTerm, isDummySlot], handle) {
   const computation = Tracker.autorun(() => {
     const slot = isDummySlot ? LibraryNodes.findOne(slotId) : CreatureProperties.findOne(slotId);
     if (!slot) return;
-    // Every library shipped with the site is available
-    const libraryIds = [...subscribedLibraryIds];
+    const creature = !isDummySlot && Creatures.findOne(slot.root.id);
+    const libraryIds = characterLibraryIds(creature);
     const filter = getSlotFillFilter({ slot, libraryIds });
     if (name === 'slotFillers') {
       if (searchTerm) {
@@ -185,25 +210,76 @@ function publishFillerFilter(name, [slotId, searchTerm, isDummySlot], handle) {
 }
 
 const subscribedLibraryIds = new Set();
-export const libraryStatus = new ReactiveVar('loading');
+export const libraryStatus = new ReactiveVar('ready');
 
-async function loadLibraries() {
-  const base = __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '';
-  const index = await fetch(`${base}/libraries/index.json`).then(r => r.json());
-  for (const file of index.files) {
-    const data = await fetch(`${base}/libraries/${file}`).then(r => r.json());
-    data.libraries.forEach(lib => subscribedLibraryIds.add(lib._id));
-    [...data.libraries, ...data.referencedLibraries || []].forEach(lib => {
-      if (Libraries.findOne(lib._id)) return;
-      insertRaw(Libraries, { ...lib, public: true, readers: [], writers: [] });
+const libraryBase = () => `${__meteor_runtime_config__.ROOT_URL_PATH_PREFIX || ''}/libraries`;
+const libraryFiles = new Map(); // file name => promise of it being loaded
+let libraryIndex;
+
+async function fetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Meteor.Error('fetch', `Could not load ${url} (${response.status})`);
+  return response.json();
+}
+
+function getLibraryIndex() {
+  if (!libraryIndex) {
+    libraryIndex = fetchJson(`${libraryBase()}/index.json`).then(index => {
+      index.collections.forEach(collection => insertRaw(LibraryCollections, {
+        ...collection, owner: LOCAL_USER_ID, public: true, readers: [], writers: [],
+      }));
+      return index;
     });
-    // Insert in chunks so the page stays responsive
-    const nodes = data.libraryNodes;
-    for (let i = 0; i < nodes.length; i += 500) {
-      nodes.slice(i, i + 500).forEach(node => insertRaw(LibraryNodes, node));
-      await new Promise(resolve => setTimeout(resolve, 0));
-    }
+    // Let the next caller try again
+    libraryIndex.catch(() => { libraryIndex = undefined });
   }
+  return libraryIndex;
+}
+
+async function loadLibraryFile(file) {
+  const data = await fetchJson(`${libraryBase()}/${file}`);
+  // Insert in chunks so the page stays responsive
+  const nodes = data.libraryNodes;
+  for (let i = 0; i < nodes.length; i += 500) {
+    nodes.slice(i, i + 500).forEach(node => insertRaw(LibraryNodes, node));
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  // Only offer a library once all of it is here
+  [...data.libraries, ...data.referencedLibraries || []].forEach(lib => {
+    if (Libraries.findOne(lib._id)) return;
+    insertRaw(Libraries, { ...lib, public: true, readers: [], writers: [] });
+  });
+  data.libraries.forEach(lib => subscribedLibraryIds.add(lib._id));
+  ensureLocalUser();
+}
+
+/** Load bundled libraries by id, each at most once. Ids that are not bundled are skipped. */
+export async function loadLibraryFiles(libraryIds) {
+  const { files } = await getLibraryIndex();
+  const wanted = libraryIds.map(id => `${id}.json`).filter(file => files.includes(file));
+  if (wanted.some(file => !libraryFiles.has(file))) libraryStatus.set('loading');
+  try {
+    await Promise.all(wanted.map(file => {
+      if (!libraryFiles.has(file)) {
+        const loading = loadLibraryFile(file);
+        libraryFiles.set(file, loading);
+        loading.catch(() => libraryFiles.delete(file));
+      }
+      return libraryFiles.get(file);
+    }));
+    libraryStatus.set('ready');
+  } catch (e) {
+    libraryStatus.set('error');
+    throw e;
+  }
+}
+
+/** Load the libraries of these collections, or every library when none is bundled */
+export async function loadCollections(collectionIds) {
+  const { files, collections } = await getLibraryIndex();
+  const known = collections.filter(c => collectionIds?.includes(c._id));
+  await loadLibraryFiles(known.length
+    ? known.flatMap(c => c.libraries) : files.map(file => file.replace('.json', '')));
 }
 
 if (STATIC_MODE) {
@@ -223,16 +299,13 @@ if (STATIC_MODE) {
     for (const key in persistedCollections) writeStore(key, persistedCollections[key]);
   });
 
-  loadLibraries().then(() => {
-    ensureLocalUser();
-    libraryStatus.set('ready');
-  }, e => {
-    console.error('Could not load libraries', e);
-    libraryStatus.set('error');
-  });
+  // Libraries load when a character or page needs them, not at startup
+  const LIBRARY_PAGES = ['libraries', 'library', 'libraryNodes', 'libraryCollection', 'browseLibraries'];
+  const report = e => console.error('Could not load libraries', e);
 
   // Mirror the server side effects of publications
   setSubscribeHandler((name, args, handle) => {
+    if (LIBRARY_PAGES.includes(name)) loadCollections().catch(report);
     if (name === 'slotFillers' || name === 'classFillers') {
       publishFillerFilter(name, args, handle);
       return;
@@ -240,6 +313,8 @@ if (STATIC_MODE) {
     if (name === 'singleCharacter' && args[0]) {
       const creatureId = args[0];
       loadCreature(creatureId, handle);
+      const opened = Creatures.findOne(creatureId);
+      if (opened) loadCollections(opened.allowedLibraryCollections).catch(report);
       const creature = Creatures.findOne(creatureId, { fields: { computeVersion: 1 } });
       if (creature && creature.computeVersion !== VERSION) {
         Promise.resolve(rebuildCreatureNestedSets(creatureId))

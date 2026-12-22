@@ -88,8 +88,11 @@ if (STATIC_MODE) {
     const callback = typeof args[args.length - 1] === 'function' ? args.pop() : undefined;
     return apply(name, args, {}, callback);
   };
-  connection.applyAsync = function (name, args) {
-    return new Promise((resolve, reject) => apply(name, args, {}, (e, r) => e ? reject(e) : resolve(r)));
+  // ValidatedMethod.callAsync waits for the callback, not for the promise
+  connection.applyAsync = function (name, args, options, callback) {
+    const promise = new Promise((resolve, reject) => apply(name, args, {}, (e, r) => e ? reject(e) : resolve(r)));
+    if (callback) promise.then(result => callback(undefined, result), error => callback(error));
+    return promise;
   };
   connection.callAsync = (name, ...args) => connection.applyAsync(name, args);
   Meteor.apply = connection.apply;

@@ -14,7 +14,9 @@
           v-for="healthBar in properties.attribute.healthBar || []"
           :key="healthBar._id"
           :model="healthBar"
+          :editable="context.editPermission"
           @click="clickProperty({_id: healthBar._id})"
+          @change="change => incrementChange(healthBar._id, change)"
         />
       </ability-strip>
     </div>
@@ -442,6 +444,9 @@ export default {
     ToggleCard,
     EventButton,
     FolderGroupCard,
+  },
+  inject: {
+    context: { default: {} },
   },
   props: {
     creatureId: {

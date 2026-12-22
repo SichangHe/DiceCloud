@@ -1,5 +1,11 @@
-DiceCloud
+DiceCloud, reworked
 ========
+
+(this fork) A D&D 5e character app that runs entirely in your browser: https://sichanghe.github.io/DiceCloud/
+Start at [docs/README.md](docs/README.md). The original README follows.
+
+DiceCloud
+--------
 
 This is the repo for [DiceCloud](https://dicecloud.com).
 

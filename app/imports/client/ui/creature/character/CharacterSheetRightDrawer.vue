@@ -2,6 +2,7 @@
   <!-- The roll log is a draggable bubble that shows the latest result, and
   expands into the full log -->
   <v-card
+    v-show="drawer || !building"
     class="log-bubble"
     :class="{ expanded: drawer }"
     :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
@@ -94,9 +95,13 @@ export default {
     try {
       pos = JSON.parse(localStorage.getItem(POS_KEY));
     } catch (e) { /* storage unavailable */ }
-    return { pos: pos || { x: window.innerWidth - 300, y: 96 } };
+    return { pos: pos || { x: window.innerWidth - 280, y: window.innerHeight - 140 } };
   },
   computed: {
+    // Nothing rolls while building, so keep out of the way
+    building() {
+      return this.$store.getters.tabNameById(this.$route.params.id) === 'build';
+    },
     drawer: {
       get () {
         return this.$store.state.rightDrawer;

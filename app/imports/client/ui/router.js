@@ -5,6 +5,7 @@ import MAINTENANCE_MODE from '/imports/constants/MAINTENANCE_MODE';
 const Home = () => import('/imports/client/ui/pages/Home.vue');
 const About = () => import('/imports/client/ui/pages/About.vue');
 const CharacterList = () => import('/imports/client/ui/pages/CharacterList.vue');
+const OpenCharacter = () => import('/imports/client/ui/pages/OpenCharacter.vue');
 const CharacterListToolbarItems = () => import('/imports/client/ui/creature/creatureList/CharacterListToolbarItems.vue');
 const Library = () => import('/imports/client/ui/pages/Library.vue');
 const LibraryCollection = () => import('/imports/client/ui/pages/LibraryCollection.vue');
@@ -140,6 +141,14 @@ RouterFactory.configure(router => {
       title: 'Character List',
     },
     beforeEnter: ensureLoggedIn,
+  }, {
+    path: '/open',
+    components: {
+      default: OpenCharacter,
+    },
+    meta: {
+      title: 'Open a character',
+    },
   }, {
     name: 'library',
     path: '/library',

@@ -77,7 +77,7 @@
                 <v-list-item-title>
                   <v-icon left>
                     mdi-download
-                  </v-icon> Export JSON
+                  </v-icon> Download
                 </v-list-item-title>
               </v-list-item>
               <v-list-item :to="printUrl">
@@ -174,6 +174,7 @@
           </v-tab>
           <v-tab>
             Build
+            <pending-badge :creature-id="creature._id" />
           </v-tab>
           <v-tab v-if="creature.settings.showTreeTab">
             Tree
@@ -197,6 +198,7 @@ import { mapMutations } from 'vuex';
 import { assertEditPermission } from '/imports/api/creature/creatures/creaturePermissions';
 import { updateUserSharePermissions } from '/imports/api/sharing/sharing';
 import isDarkColor from '/imports/client/ui/utility/isDarkColor';
+import PendingBadge from '/imports/client/ui/creature/builder/PendingBadge.vue';
 import CharacterSheetFab from '/imports/client/ui/creature/character/CharacterSheetFab.vue';
 import getThemeColor from '/imports/client/ui/utility/getThemeColor';
 import SharedIcon from '/imports/client/ui/components/SharedIcon.vue';
@@ -207,6 +209,7 @@ import { downloadCreature } from '/imports/client/static/fileTransfer';
 export default {
   components: {
     CharacterSheetFab,
+    PendingBadge,
     SharedIcon,
   },
   inject: {

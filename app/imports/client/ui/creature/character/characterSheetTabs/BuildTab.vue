@@ -1,473 +1,175 @@
 <template lang="html">
-  <v-container fluid>
-    <v-row dense>
-      <v-col cols="12">
-        <character-errors
-          class="mt-4"
-          :creature-id="creatureId"
-        />
-      </v-col>
-    </v-row>
-    <half-elf-bonuses
-      v-if="bonusSlot"
-      ref="bonuses"
-      :slot-id="bonusSlot._id"
+  <div class="build-tab">
+    <character-errors :creature-id="creatureId" />
+    <nav
+      class="build-steps"
+      aria-label="Build steps"
+    >
+      <v-btn
+        v-for="item in steps"
+        :key="item.id"
+        small
+        :color="step === item.id ? 'primary' : undefined"
+        :outlined="step !== item.id"
+        :aria-current="step === item.id ? 'step' : undefined"
+        @click="chosenStep = item.id"
+      >
+        <v-icon
+          left
+          small
+        >
+          {{ item.icon }}
+        </v-icon>
+        {{ item.title }}
+        <span
+          v-if="item.pending"
+          class="step-badge"
+          :aria-label="`${item.pending} left to choose`"
+        >{{ item.pending }}</span>
+        <v-icon
+          v-else-if="item.finished"
+          right
+          small
+          aria-label="Done"
+        >
+          mdi-check
+        </v-icon>
+      </v-btn>
+    </nav>
+    <v-alert
+      v-if="libraryStatus !== 'ready'"
+      dense
+      text
+      :type="libraryStatus === 'error' ? 'error' : 'info'"
+    >
+      {{ libraryStatus === 'error'
+        ? 'The rules libraries could not be loaded. Check your connection and reload the page.'
+        : 'Loading the rules libraries. Options appear once they are here.' }}
+    </v-alert>
+    <scores-card
+      v-if="step === 'abilities'"
+      :choice="scores"
+      :creature-id="creatureId"
+      :editable="editable"
     />
-    <v-row dense>
-      <slot-cards-to-fill :creature-id="creatureId" :exclude-id="bonusSlot && bonusSlot._id" />
-    </v-row>
-    <v-row dense>
-      <v-col
-        v-for="folder in startFolders"
-        :key="folder._id"
-        v-bind="cols"
-      >
-        <folder-group-card
-          :model="folder"
-          @click-property="clickProperty"
-          @sub-click="_id => clickTreeProperty({_id})"
-          @remove="softRemove"
+    <section
+      v-for="group in groups"
+      :key="group.key"
+    >
+      <h3 v-if="group.source">
+        {{ group.source }}
+      </h3>
+      <template v-for="choice in group.choices">
+        <class-card
+          v-if="choice.kind === 'class'"
+          :key="choice.id"
+          :choice="choice"
+          :creature-id="creatureId"
+          :editable="editable"
         />
-      </v-col>
-      <v-col
-        v-bind="cols"
-      >
-        <v-card class="pb-4">
-          <v-card-title style="height: 68px;">
-            Slots
-            <v-spacer />
-            <v-scale-transition>
-              <v-menu
-                bottom
-                left
-                transition="slide-y-transition"
-              >
-                <template #activator="{ on }">
-                  <v-badge
-                    v-show="hiddenCount"
-                    slot="activator"
-                    color="primary"
-                    overlap
-                    :value="hiddenCount"
-                    :content="hiddenCount"
-                  >
-                    <v-btn
-                      icon
-                      v-on="on"
-                    >
-                      <v-icon>mdi-file-hidden</v-icon>
-                    </v-btn>
-                  </v-badge>
-                </template>
-                <v-list>
-                  <v-subheader>
-                    <v-icon class="mr-2">
-                      mdi-file-hidden
-                    </v-icon>
-                    {{ hiddenCount }} hidden {{ hiddenCount > 1 ? 'properties' : 'property' }}
-                  </v-subheader>
-                  <v-list-item
-                    v-for="pointBuy in hiddenPointBuys"
-                    :key="pointBuy._id"
-                    @click="unhideProp(pointBuy._id)"
-                  >
-                    <v-list-item-title>
-                      {{ getPropertyTitle(pointBuy) }}
-                    </v-list-item-title>
-                  </v-list-item>
-                  <v-list-item
-                    v-for="slot in hiddenSlots"
-                    :key="slot._id"
-                    @click="unhideProp(slot._id)"
-                  >
-                    <v-list-item-title>
-                      {{ getPropertyTitle(slot) }}
-                    </v-list-item-title>
-                  </v-list-item>
-                </v-list>
-              </v-menu>
-            </v-scale-transition>
-          </v-card-title>
-          <build-tree-node-list
-            :children="slotBuildTree"
-            class="mx-2"
-            @selected="_id => propertyClicked({_id, prefix: 'tree-node-'})"
-          />
-        </v-card>
-      </v-col>
-      <v-col
-        v-bind="cols"
-      >
-        <v-card class="class-details mb-2">
-          <v-card-title
-            v-if="variables.level"
-            class="text-h6"
-          >
-            Level {{ variables.level.value }}
-          </v-card-title>
-          <v-list two-line>
-            <v-list-item>
-              <v-list-item-content>
-                <v-list-item-title
-                  v-if="
-                    variables.milestoneLevels &&
-                      variables.milestoneLevels.value
-                  "
-                >
-                  {{ variables.milestoneLevels.value }} Milestone levels
-                </v-list-item-title>
-                <v-list-item-title
-                  v-if="
-                    !(variables.milestoneLevels &&
-                      variables.milestoneLevels.value) ||
-                      (variables.xp &&
-                        variables.xp.value)
-                  "
-                >
-                  {{
-                    variables.xp &&
-                      variables.xp.value ||
-                      0
-                  }} XP
-                </v-list-item-title>
-              </v-list-item-content>
-              <v-list-item-action>
-                <v-btn
-                  icon
-                  data-id="experience-info-button"
-                  @click="showExperienceList"
-                >
-                  <v-icon>mdi-information-outline</v-icon>
-                </v-btn>
-              </v-list-item-action>
-              <v-list-item-action>
-                <v-btn
-                  icon
-                  data-id="experience-add-button"
-                  @click="addExperience"
-                >
-                  <v-icon>mdi-plus</v-icon>
-                </v-btn>
-              </v-list-item-action>
-            </v-list-item>
-            <v-list-item
-              v-for="cls in classes"
-              :key="cls._id"
-              :data-id="`class-${cls._id}`"
-              v-on="cls.type === 'class' ? {click: () => propertyClicked({_id: cls._id, prefix: 'class-'})} : {}"
-            >
-              <v-list-item-content>
-                <v-list-item-title>
-                  {{ cls.name }}
-                </v-list-item-title>
-              </v-list-item-content>
-              <v-list-item-avatar>
-                {{ cls.level }}
-              </v-list-item-avatar>
-              <v-list-item-action v-if="cls.type === 'class'">
-                <v-btn
-                  outlined
-                  color="accent"
-                  data-id="level-up-btn"
-                  :disabled="cls.slotCondition && cls.slotCondition.hasOwnProperty('value') && !cls.slotCondition.value"
-                  @click.stop="levelUpDialog(cls._id)"
-                >
-                  <v-icon left>
-                    mdi-plus
-                  </v-icon>
-                  <template v-if="cls.missingLevels && cls.missingLevels.length">
-                    Get Missing Levels 
-                  </template>
-                  <template v-else>
-                    Level Up
-                  </template> 
-                </v-btn>
-              </v-list-item-action>
-            </v-list-item>
-          </v-list>
-        </v-card>
-      </v-col>
-      <v-col
-        v-for="folder in endFolders"
-        :key="folder._id"
-        v-bind="cols"
-      >
-        <folder-group-card
-          :model="folder"
-          @click-property="clickProperty"
-          @sub-click="_id => clickTreeProperty({_id})"
-          @remove="softRemove"
+        <choice-card
+          v-else
+          :key="choice.id"
+          :choice="choice"
+          :creature-id="creatureId"
+          :editable="editable"
+          :loading="libraryStatus === 'loading'"
+          @show="showProperty"
         />
-      </v-col>
-    </v-row>
-  </v-container>
+      </template>
+    </section>
+    <p
+      v-if="!groups.length && step !== 'abilities'"
+      class="text--secondary"
+    >
+      {{ emptyText }}
+    </p>
+    <v-btn
+      v-if="nextStep"
+      small
+      color="accent"
+      @click="chosenStep = nextStep.id"
+    >
+      Next: {{ nextStep.title }}
+      <v-icon right>
+        mdi-arrow-right
+      </v-icon>
+    </v-btn>
+  </div>
 </template>
 
 <script lang="js">
 import Creatures from '/imports/api/creature/creatures/Creatures';
-import CreatureProperties from '/imports/api/creature/creatureProperties/CreatureProperties';
-import { docsToForest } from '/imports/api/parenting/parentingFunctions';
-import BuildTreeNodeList from '/imports/client/ui/creature/buildTree/BuildTreeNodeList.vue';
-import SlotCardsToFill from '/imports/client/ui/creature/slots/SlotCardsToFill.vue';
-import HalfElfBonuses from '/imports/client/ui/creature/slots/HalfElfBonuses.vue';
-import CreatureVariables from '/imports/api/creature/creatures/CreatureVariables';
-import insertPropertyFromLibraryNode from '/imports/api/creature/creatureProperties/methods/insertPropertyFromLibraryNode';
 import CharacterErrors from '/imports/client/ui/creature/character/errors/CharacterErrors.vue';
-import { snackbar } from '/imports/client/ui/components/snackbars/SnackbarQueue';
-import updateCreatureProperty from '/imports/api/creature/creatureProperties/methods/updateCreatureProperty';
-import getPropertyTitle from '/imports/client/ui/properties/shared/getPropertyTitle';
-import tabFoldersMixin from '/imports/client/ui/properties/components/folders/tabFoldersMixin';
-import { getFilter } from '/imports/api/parenting/parentingFunctions';
+import ChoiceCard from '/imports/client/ui/creature/builder/ChoiceCard.vue';
+import ClassCard from '/imports/client/ui/creature/builder/ClassCard.vue';
+import ScoresCard from '/imports/client/ui/creature/builder/ScoresCard.vue';
+import { STEPS, listChoices, isPending } from '/imports/api/builder/choices';
+import { libraryStatus } from '/imports/client/static/staticData';
+import { assertEditPermission } from '/imports/api/creature/creatures/creaturePermissions';
 
-function traverse(tree, callback, parents = []){
-  tree.forEach(node => {
-    callback(node, parents);
-    traverse(node.children, callback, [...parents, node]);
-  });
-}
-
+/** Every choice of the character, by step, at any time. See docs/builder.md. */
+// 🧑 "I want a proper builder that you can revisit"
 export default {
-  components: {
-    CharacterErrors,
-    BuildTreeNodeList,
-    SlotCardsToFill,
-    HalfElfBonuses,
-  },
-  mixins: [tabFoldersMixin],
+  components: { CharacterErrors, ChoiceCard, ClassCard, ScoresCard },
   props: {
-    creatureId: {
-      type: String,
-      required: true,
-    },
+    creatureId: { type: String, required: true },
   },
-  data() {
-    return {
-      tabName: 'build',
-      cols: {
-        cols: '12',
-        md: '6',
-        xl: '4',
+  data: () => ({ chosenStep: undefined }),
+  meteor: {
+    choices() { return listChoices(this.creatureId) },
+    libraryStatus() { return libraryStatus.get() },
+    editable() {
+      try {
+        assertEditPermission(Creatures.findOne(this.creatureId), Meteor.userId());
+        return true;
+      } catch (e) {
+        return false;
       }
-    };
+    },
   },
   computed: {
-    highestLevels(){
-      let highestLevels = {};
-      let highestLevelsList = [];
-      this.classLevels.forEach(classLevel => {
-        let name = classLevel.variableName;
-        if (
-          !highestLevels[name] ||
-          highestLevels[name].level < classLevel.level
-        ){
-          highestLevels[name] = classLevel;
-        }
+    steps() {
+      return STEPS.map(step => {
+        const own = (this.choices || []).filter(c => c.step === step.id);
+        const pending = own.filter(isPending).length;
+        return { ...step, pending, finished: !pending && own.some(c => c.status === 'done') };
       });
-      for (let name in highestLevels){
-        highestLevelsList.push(highestLevels[name]);
-      }
-      highestLevelsList.sort((a, b) => a.level - b.level);
-      return highestLevelsList;
     },
-    classes() {
-      return [
-        ...this.highestLevels,
-        ...this.classProperties
-      ].sort((a, b) => a.order - b.order);
+    step() { return this.chosenStep || STEPS[0].id },
+    nextStep() { return this.steps[this.steps.findIndex(s => s.id === this.step) + 1] },
+    scores() { return (this.choices || []).find(c => c.kind === 'scores') },
+    groups() {
+      const groups = [];
+      (this.choices || []).forEach(choice => {
+        if (choice.step !== this.step || choice.kind === 'scores') return;
+        // The scores card sets this one
+        if (choice.prop.slotTags?.includes('statAssignment')) return;
+        const last = groups[groups.length - 1];
+        if (last && last.source === choice.source) last.choices.push(choice);
+        else groups.push({ key: choice.id, source: choice.source, choices: [choice] });
+      });
+      return groups;
     },
-    hiddenCount() {
-      return this.hiddenSlots.length + this.hiddenPointBuys.length;
+    emptyText() {
+      return this.step === 'spells' ? 'No spells to choose. A spellcasting class adds them here.'
+        : 'Nothing to choose here yet.';
     },
   },
-  meteor: {
-    creature(){
-      return Creatures.findOne(this.creatureId);
-    },
-    variables() {
-      return CreatureVariables.findOne({ _creatureId: this.creatureId }) || {};
-    },
-    hiddenPointBuys() {
-      return CreatureProperties.find({
-        type: 'pointBuy',
-        ...getFilter.descendantsOfRoot(this.creatureId),
-        ignored: true,
-        pointsLeft: {$ne: 0},
-        removed: {$ne: true},
-        inactive: {$ne: true},
-      }).fetch();
-    },
-    hiddenSlots(){
-      return CreatureProperties.find({
-        type: 'propertySlot',
-        ...getFilter.descendantsOfRoot(this.creatureId),
-        ignored: true,
-        $and: [
-          { 
-            $or: [
-              {'slotCondition.value': {$nin: [false, 0, '']}},
-              {'slotCondition.value': {$exists: false}},
-            ]
-          },{
-            $or: [
-              { 'quantityExpected.value': {$in: [false, 0, '', undefined]} },
-              { 'quantityExpected.value': {exists: false} },
-              {spaceLeft: {$gt: 0}},
-            ]
-          },
-        ],        
-        removed: {$ne: true},
-        inactive: {$ne: true},
-      }).fetch();
-    },
-    classProperties(){
-      return CreatureProperties.find({
-        ...getFilter.descendantsOfRoot(this.creatureId),
-        type: 'class',
-        removed: {$ne: true},
-        inactive: {$ne: true},
-      }, {
-        sort: {left: 1}
-      }).fetch();
-    },
-    classLevels() {
-      const classVariableNames = this.classProperties.map(c => c.variableName)
-      return CreatureProperties.find({
-        ...getFilter.descendantsOfRoot(this.creatureId),
-        type: 'classLevel',
-        variableName: {$nin: classVariableNames},
-        removed: {$ne: true},
-        inactive: {$ne: true},
-      }, {
-        sort: {left: 1}
-      });
-    },
-    bonusSlot(){
-      const race = CreatureProperties.findOne({
-        'root.id': this.creatureId, type: 'folder', name: 'Half-Elf',
-        removed: { $ne: true }, inactive: { $ne: true },
-      });
-      if (!race) return;
-      return CreatureProperties.findOne({
-        ...getFilter.descendants(race), type: 'propertySlot', slotTags: 'ASIplus1',
-        name: '+1 ASIs (Race) x 2', removed: { $ne: true }, inactive: { $ne: true },
-      });
-    },
-    slotBuildTree(){
-      const slots = CreatureProperties.find({
-        ...getFilter.descendantsOfRoot(this.creatureId),
-        type: {$in: ['propertySlot', 'pointBuy']},
-        $or: [
-          {'slotCondition.value': {$nin: [false, 0, '']}},
-          {'slotCondition.value': {$exists: false}},
-          {'slotCondition': {$exists: false}},
-        ],
-        removed: {$ne: true},
-        inactive: {$ne: true},
-      });
-      const slotIds = slots.map(s => s._id);
-      const slotChildren = CreatureProperties.find({
-        'parentId': {$in: slotIds},
-        removed: {$ne: true},
-      });
-      const tree = docsToForest([
-        ...slots.fetch(),
-        ...slotChildren.fetch()
-      ].sort((a, b) => a.left - b.left));
-      traverse(tree, (child, parents) => {
-        const model = child.doc;
-        if (model._id === this.bonusSlot?._id) return;
-        const isSlotWithSpace = model.type === 'propertySlot' && (
-          model.spaceLeft > 0 || 
-          !model.quantityExpected ||
-          model.quantityExpected.value === 0
-        );
-        if(isSlotWithSpace) {
-          model._canFill = true;
-          parents.forEach(node => {
-            node.doc._descendantCanFill = true;
-          });
-        }
-      });
-      return tree;
+  watch: {
+    choices: {
+      immediate: true,
+      // Open at the first unfinished step, then stay where the player is
+      handler(choices) {
+        if (this.chosenStep || !choices?.length) return;
+        this.chosenStep = this.steps.find(s => s.pending)?.id;
+      },
     },
   },
   methods: {
-    propertyClicked({_id, prefix}){
-      const property = CreatureProperties.findOne(_id);
-      if (this.bonusSlot && (this.bonusSlot._id === _id || property?.parentId === this.bonusSlot._id)){
-        this.$refs.bonuses.$el.scrollIntoView({block: 'center'});
-        this.$refs.bonuses.$el.focus({preventScroll: true});
-        return;
-      }
+    showProperty(_id) {
       this.$store.commit('pushDialogStack', {
-        component: 'creature-property-dialog',
-        elementId: `${prefix}${_id}`,
-        data: {_id},
-      });
-    },
-    addExperience(){
-      this.$store.commit('pushDialogStack', {
-        component: 'experience-insert-dialog',
-        elementId: 'experience-add-button',
-        data: {
-          creatureIds: [this.creatureId],
-          startAsMilestone: this.variables.milestoneLevels &&
-            !!this.variables.milestoneLevels.value,
-        },
-      });
-    },
-    showExperienceList(){
-      this.$store.commit('pushDialogStack', {
-        component: 'experience-list-dialog',
-        elementId: 'experience-info-button',
-        data: {
-          creatureId: this.creatureId,
-          startAsMilestone: this.variables.milestoneLevels &&
-            !!this.variables.milestoneLevels.value,
-        },
-      });
-    },
-    showSlotDialog(){
-      this.$store.commit('pushDialogStack', {
-        component: 'slot-details-dialog',
-        elementId: 'slot-card',
-        data: {
-          creatureId: this.creatureId,
-        },
-      });
-    },
-    levelUpDialog(classId){
-      this.$store.commit('pushDialogStack', {
-        component: 'level-up-dialog',
-        elementId: 'level-up-btn',
-        data: {
-          creatureId: this.creatureId,
-          classId,
-        },
-        callback(nodeIds){
-          if (!nodeIds || !nodeIds.length) return;
-          let newPropertyId = insertPropertyFromLibraryNode.call({
-            nodeIds,
-            parentRef: {
-              'id': classId,
-              'collection': 'creatureProperties',
-            },
-          });
-          return `tree-node-${newPropertyId}`;
-        }
-      });
-    },
-    getPropertyTitle,
-    unhideProp(_id) {
-      updateCreatureProperty.call({
-        _id,
-        path: ['ignored'],
-        value: false,
-      }, error => {
-        if (error){
-          console.error(error);
-          snackbar({text: error.reason || error.message || error.toString()});
-        }
+        component: 'creature-property-dialog', elementId: _id, data: { _id },
       });
     },
   },
@@ -475,4 +177,12 @@ export default {
 </script>
 
 <style lang="css" scoped>
+.build-tab { max-width: 1000px; margin: 0 auto; padding: 8px 12px 72px; }
+.build-steps { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+@media (max-width: 600px) {
+  .build-steps { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 10px; padding: 0 12px 4px; }
+  .build-steps .v-btn { flex: none; }
+}
+.build-tab h3 { font-size: 14px; margin: 10px 0 4px; }
+.step-badge { min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #fb8c00; color: #000; font-size: 11px; line-height: 18px; }
 </style>

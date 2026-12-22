@@ -1,80 +1,34 @@
 <template>
   <dialog-base>
     <v-toolbar-title slot="toolbar">
-      New Character
+      New character
     </v-toolbar-title>
-    <v-stepper
-      slot="unwrapped-content"
-      v-model="step"
-      flat
-      non-linear
+    <v-text-field
+      v-model="name"
+      outlined
+      autofocus
+      label="Name"
+      :error-messages="name.trim() ? [] : ['A character needs a name']"
+      @keydown.enter="submit"
+    />
+    <v-radio-group
+      v-model="rulesetId"
+      label="Which rules does your table use?"
     >
-      <v-stepper-header>
-        <v-stepper-step
-          editable
-          :complete="step > 1"
-          step="1"
-          :rules="[() => biographyAlert || true]"
-        >
-          Biography
-          <small v-if="biographyAlert">{{ biographyAlert }}</small>
-        </v-stepper-step>
-        <v-divider />
-        <v-stepper-step
-          editable
-          :complete="step > 2"
-          step="2"
-        >
-          Libraries
-        </v-stepper-step>
-      </v-stepper-header>
-
-      <v-stepper-items>
-        <v-stepper-content step="1">
-          <v-text-field
-            v-model="name"
-            outlined
-            label="Name"
-            class="mt-1"
-            :error="!name"
-          />
-          <v-text-field
-            v-model="alignment"
-            outlined
-            label="Alignment"
-          />
-          <v-text-field
-            v-model="gender"
-            outlined
-            label="Gender"
-          />
-          <v-text-field
-            v-model.number="startingLevel"
-            outlined
-            label="Level"
-            type="number"
-            height="20"
-            min="0"
-            @keydown.tab="step++"
-          />
-        </v-stepper-content>
-        <v-stepper-content step="2">
-          <v-switch
-            v-model="allSubscribedLibraries"
-            label="All user libraries"
-          />
-          <library-list
-            selection
-            :disabled="allSubscribedLibraries"
-            :libraries-selected="librariesSelected"
-            :library-collections-selected="libraryCollectionsSelected"
-            :libraries-selected-by-collections="librariesSelectedByCollections"
-            @select-library="selectLibrary"
-            @select-library-collection="selectLibraryCollection"
-          />
-        </v-stepper-content>
-      </v-stepper-items>
-    </v-stepper>
+      <v-radio
+        v-for="ruleset in rulesets"
+        :key="ruleset.id"
+        :label="ruleset.title"
+        :value="ruleset.id"
+      />
+    </v-radio-group>
+    <div
+      v-if="error"
+      role="alert"
+      class="error--text"
+    >
+      {{ error }}
+    </div>
     <template slot="actions">
       <v-btn
         text
@@ -82,25 +36,11 @@
       >
         Cancel
       </v-btn>
-      <v-btn
-        v-if="step > 1"
-        text
-        @click="step--"
-      >
-        Back
-      </v-btn>
       <v-spacer />
       <v-btn
-        v-if="step < 2"
         color="accent"
-        @click="step++"
-      >
-        Next
-      </v-btn>
-      <v-btn
-        :disabled="!!biographyAlert"
-        :text="step < 2"
-        :color="step < 2? '' : 'accent'"
+        :loading="loading"
+        :disabled="!name.trim()"
         @click="submit"
       >
         Create
@@ -110,112 +50,37 @@
 </template>
 
 <script lang="js">
-import { snackbar } from '/imports/client/ui/components/snackbars/SnackbarQueue';
-import { defer, union, without } from 'lodash';
 import DialogBase from '/imports/client/ui/dialogStack/DialogBase.vue';
-import insertCreature from '/imports/api/creature/creatures/methods/insertCreature';
-import LibraryList from '/imports/client/ui/library/LibraryList.vue';
-import LibraryCollections from '/imports/api/library/LibraryCollections';
+import createCharacter from '/imports/api/builder/createCharacter';
+import { RULESETS } from '/imports/api/builder/rulesets';
+import { loadCollections } from '/imports/client/static/staticData';
 
+/** Two questions, then the Build tab asks the rest. */
 export default {
-  components: {
-    DialogBase,
-    LibraryList,
-  },
-  data(){return {
-    step: 1,
-    name: 'New Character',
-    gender: '',
-    alignment: '',
-    startingLevel: 1,
-    librariesSelected: [],
-    libraryCollectionsSelected: [],
-    librariesSelectedByCollections: [],
-    allSubscribedLibraries: true,
-  }},
-  computed: {
-    biographyAlert() {
-      if (!this.name) return 'Name required';
-      return undefined;
-    }
-  },
-  meteor: {
-    $subscribe: {
-      'libraries': [],
-    },
-  },
+  components: { DialogBase },
+  data: () => ({
+    name: '', rulesetId: RULESETS[0].id, rulesets: RULESETS, loading: false, error: undefined,
+  }),
   methods: {
-    selectLibrary(libraryId, val) {
-      if (val) {
-        this.librariesSelected = union(this.librariesSelected, [libraryId]);
-      } else {
-        this.librariesSelected = without(this.librariesSelected, libraryId);
+    async submit() {
+      if (!this.name.trim() || this.loading) return;
+      this.loading = true;
+      this.error = undefined;
+      try {
+        const { collectionId } = RULESETS.find(r => r.id === this.rulesetId);
+        await loadCollections([collectionId]);
+        const id = await createCharacter({ name: this.name.trim(), rulesetId: this.rulesetId });
+        this.$store.commit('setTabForCharacterSheet', { id, tab: 'build' });
+        const open = () => this.$router.push({ name: 'characterSheet', params: { id } });
+        // Closing a dialog goes back in the browser's history, move on after that
+        if (history.state?.openDialogs) window.addEventListener('popstate', () => setTimeout(open), { once: true });
+        else open();
+        this.$emit('pop', id);
+      } catch (e) {
+        this.error = e.reason || e.message || String(e);
       }
+      this.loading = false;
     },
-    selectLibraryCollection(libraryCollectionId, val) {
-      const collection = LibraryCollections.findOne(libraryCollectionId);
-      if (!collection) return;
-      if (val) {
-        this.libraryCollectionsSelected = union(
-          this.libraryCollectionsSelected,
-          [libraryCollectionId]
-        );
-        this.librariesSelectedByCollections = union(
-          this.librariesSelectedByCollections,
-          collection.libraries
-        );
-      } else {
-        this.libraryCollectionsSelected = without(
-          this.libraryCollectionsSelected,
-          libraryCollectionId,
-        );
-        this.librariesSelectedByCollections = without(
-          this.librariesSelectedByCollections,
-          ...collection.libraries
-        );
-      }
-    },
-    submit(){
-      let char = {
-        name: this.name,
-        gender: this.gender,
-        alignment: this.alignment,
-        startingLevel: this.startingLevel,
-      };
-      if (!this.allSubscribedLibraries) {
-        char.allowedLibraries = this.librariesSelected;
-        char.allowedLibraryCollections = this.libraryCollectionsSelected;
-      }
-      insertCreature.call(char, (error, creatureId) => {
-        if (error){
-          console.error(error);
-          snackbar({
-            text: error.reason,
-          });
-        } else {
-          this.$store.commit(
-              'setTabForCharacterSheet',
-              {id: creatureId, tab: 'build'}
-            );
-          this.$emit('pop', creatureId);
-          defer(() => {
-            this.$router.push({ name: 'characterSheet', params: {id: creatureId} });
-          });
-          return creatureId;
-        }
-      });
-    },
-  }
+  },
 };
 </script>
-
-<style scoped>
-.point-buy-table {
-  width: 100%;
-}
-.point-buy-table td {
-  text-align: center;
-  padding: 0 8px 0 8px;
-  max-width: 50px;
-}
-</style>
