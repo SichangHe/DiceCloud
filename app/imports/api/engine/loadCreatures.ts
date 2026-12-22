@@ -291,7 +291,7 @@ class LoadedCreature {
         },
         changed(id, fields) {
           self.changeProperty(id, fields);
-          if (fields.dirty) compute();
+          if (fields.dirty || 'removed' in fields) compute();
         },
         removed(id) {
           self.removeProperty(id);

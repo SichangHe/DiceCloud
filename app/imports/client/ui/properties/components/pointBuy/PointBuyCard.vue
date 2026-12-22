@@ -16,7 +16,10 @@
     <v-card-title>
       {{ model.name || 'Point Buy' }}
     </v-card-title>
-    <v-card-text>
+    <v-card-text v-if="model.tags && model.tags.includes('fixedAbilityArray')">
+      Swap base scores
+    </v-card-text>
+    <v-card-text v-else>
       {{ model.spent }}
       <template v-if="model.total && (typeof model.total.value === 'number')">
         / {{ model.total && model.total.value }}

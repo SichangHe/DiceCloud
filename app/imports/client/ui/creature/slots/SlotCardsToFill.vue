@@ -41,6 +41,7 @@ import { snackbar } from '/imports/client/ui/components/snackbars/SnackbarQueue'
 import { getFilter } from '/imports/api/parenting/parentingFunctions';
 
 export default {
+  props: { excludeId: String },
   components: {
     SlotCard,
     PointBuyCard,
@@ -84,6 +85,7 @@ export default {
 
       return CreatureProperties.find({
         ...getFilter.descendantsOfRoot(this.context.creatureId),
+        _id: { $ne: this.excludeId || '' },
         'parentId': { $nin: folderIds },
         type: 'propertySlot',
         ignored: { $ne: true },

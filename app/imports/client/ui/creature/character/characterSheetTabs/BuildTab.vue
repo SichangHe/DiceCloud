@@ -8,8 +8,13 @@
         />
       </v-col>
     </v-row>
+    <half-elf-bonuses
+      v-if="bonusSlot"
+      ref="bonuses"
+      :slot-id="bonusSlot._id"
+    />
     <v-row dense>
-      <slot-cards-to-fill :creature-id="creatureId" />
+      <slot-cards-to-fill :creature-id="creatureId" :exclude-id="bonusSlot && bonusSlot._id" />
     </v-row>
     <v-row dense>
       <v-col
@@ -204,6 +209,7 @@ import CreatureProperties from '/imports/api/creature/creatureProperties/Creatur
 import { docsToForest } from '/imports/api/parenting/parentingFunctions';
 import BuildTreeNodeList from '/imports/client/ui/creature/buildTree/BuildTreeNodeList.vue';
 import SlotCardsToFill from '/imports/client/ui/creature/slots/SlotCardsToFill.vue';
+import HalfElfBonuses from '/imports/client/ui/creature/slots/HalfElfBonuses.vue';
 import CreatureVariables from '/imports/api/creature/creatures/CreatureVariables';
 import insertPropertyFromLibraryNode from '/imports/api/creature/creatureProperties/methods/insertPropertyFromLibraryNode';
 import CharacterErrors from '/imports/client/ui/creature/character/errors/CharacterErrors.vue';
@@ -225,6 +231,7 @@ export default {
     CharacterErrors,
     BuildTreeNodeList,
     SlotCardsToFill,
+    HalfElfBonuses,
   },
   mixins: [tabFoldersMixin],
   props: {
@@ -334,6 +341,17 @@ export default {
         sort: {left: 1}
       });
     },
+    bonusSlot(){
+      const race = CreatureProperties.findOne({
+        'root.id': this.creatureId, type: 'folder', name: 'Half-Elf',
+        removed: { $ne: true }, inactive: { $ne: true },
+      });
+      if (!race) return;
+      return CreatureProperties.findOne({
+        ...getFilter.descendants(race), type: 'propertySlot', slotTags: 'ASIplus1',
+        name: '+1 ASIs (Race) x 2', removed: { $ne: true }, inactive: { $ne: true },
+      });
+    },
     slotBuildTree(){
       const slots = CreatureProperties.find({
         ...getFilter.descendantsOfRoot(this.creatureId),
@@ -357,6 +375,7 @@ export default {
       ].sort((a, b) => a.left - b.left));
       traverse(tree, (child, parents) => {
         const model = child.doc;
+        if (model._id === this.bonusSlot?._id) return;
         const isSlotWithSpace = model.type === 'propertySlot' && (
           model.spaceLeft > 0 || 
           !model.quantityExpected ||
@@ -374,6 +393,12 @@ export default {
   },
   methods: {
     propertyClicked({_id, prefix}){
+      const property = CreatureProperties.findOne(_id);
+      if (this.bonusSlot && (this.bonusSlot._id === _id || property?.parentId === this.bonusSlot._id)){
+        this.$refs.bonuses.$el.scrollIntoView({block: 'center'});
+        this.$refs.bonuses.$el.focus({preventScroll: true});
+        return;
+      }
       this.$store.commit('pushDialogStack', {
         component: 'creature-property-dialog',
         elementId: `${prefix}${_id}`,

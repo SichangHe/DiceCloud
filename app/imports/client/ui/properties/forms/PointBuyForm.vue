@@ -1,11 +1,23 @@
 <template lang="html">
   <div class="point-buy-form">
-    <point-buy-spend-form 
-      v-if="!context.isLibraryForm"
+    <div v-if="model.tags && model.tags.includes('fixedAbilityArray')">
+      <p>Choose 2 abilities to swap their base scores. Bonuses apply afterward.</p>
+      <v-btn
+        v-for="(row, index) in model.values"
+        :key="row._id"
+        class="ma-1"
+        :color="swapIndex === index ? 'primary' : undefined"
+        @click="swapScore(index)"
+      >
+        {{ row.name }} {{ row.value }}
+      </v-btn>
+    </div>
+    <point-buy-spend-form
+      v-else-if="!context.isLibraryForm"
       :model="model"
       @change="e => $emit('change', e)"
     />
-    <form-sections type="pointBuy">
+    <form-sections v-if="!model.tags || !model.tags.includes('fixedAbilityArray')" type="pointBuy">
       <form-section name="Point buy settings">
         <v-row dense>
           <v-col
@@ -191,6 +203,7 @@ export default {
   data() {
     return {
       addRowLoading: false,
+      swapIndex: null,
     };
   },
   computed: {
@@ -201,6 +214,20 @@ export default {
     },
   },
   methods: {
+    // 🧑 "We get to choose from 12, 15, 13, 13, 16, 8"
+    swapScore(index){
+      const first = this.swapIndex;
+      if (first === null){
+        this.swapIndex = index;
+        return;
+      }
+      this.swapIndex = null;
+      if (first === index) return;
+      const rows = this.model.values.map(({_id, name, variableName, value}) =>
+        ({_id, name, variableName, value}));
+      [rows[first].value, rows[index].value] = [rows[index].value, rows[first].value];
+      this.change('values', rows);
+    },
     acknowledgeAddResult(){
       this.addRowLoading = false;
     },
