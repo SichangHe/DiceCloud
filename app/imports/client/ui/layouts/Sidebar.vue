@@ -21,7 +21,7 @@
             {{ userName }}
           </v-list-item-title>
         </v-list-item-content>
-        <v-list-item-action>
+        <v-list-item-action v-if="!staticMode">
           <v-tooltip bottom>
             <template #activator="{ on }">
               <v-btn
@@ -71,6 +71,7 @@ import CreatureFolders from '/imports/api/creature/creatureFolders/CreatureFolde
 import CreatureFolderList from '/imports/client/ui/creature/creatureList/CreatureFolderList.vue';
 import getCreatureUrlName from '/imports/api/creature/creatures/getCreatureUrlName';
 import { uniq, flatten } from 'lodash';
+import STATIC_MODE from '/imports/constants/STATIC_MODE';
 
 const characterTransform = function (char) {
   char.url = `/character/${char._id}/${getCreatureUrlName(char)}`;
@@ -80,6 +81,9 @@ const characterTransform = function (char) {
 export default {
   components: {
     CreatureFolderList
+  },
+  computed: {
+    staticMode: () => STATIC_MODE,
   },
   meteor: {
     $subscribe: {
@@ -100,14 +104,14 @@ export default {
         { title: 'Library', icon: 'mdi-library-shelves', to: '/library', requireLogin: true },
         { title: 'Tabletops', icon: 'mdi-table-furniture', to: '/tabletops', requireLogin: true },
         //{ title: 'Friends', icon: 'mdi-account-multiple', to: '/friends', requireLogin: true },
-        { title: 'Files', icon: 'mdi-file-multiple', to: '/my-files', requireLogin: true, },
+        { title: 'Files', icon: 'mdi-file-multiple', to: '/my-files', requireLogin: true, needsServer: true },
         { title: 'Documentation', icon: 'mdi-book-open-variant', to: '/docs' },
-        { title: 'Feedback', icon: 'mdi-bug', to: '/feedback' },
+        { title: 'Feedback', icon: 'mdi-bug', to: '/feedback', needsServer: true },
         { title: 'About', icon: 'mdi-sign-text', to: '/about' },
         { title: 'Patreon', icon: 'mdi-patreon', href: 'https://www.patreon.com/dicecloud' },
         { title: 'Github', icon: 'mdi-github', href: 'https://github.com/ThaumRystra/DiceCloud/' },
       ];
-      return links.filter(link => !link.requireLogin || isLoggedIn);
+      return links.filter(link => (!link.requireLogin || isLoggedIn) && !(link.needsServer && STATIC_MODE));
     },
     folders() {
       const userId = Meteor.userId();

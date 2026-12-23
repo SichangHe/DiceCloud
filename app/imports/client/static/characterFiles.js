@@ -54,6 +54,9 @@ export async function importCharacterText(text, mayReplace) {
       .catch(e => console.error('Could not load libraries', e));
     return ids;
   }
+  if (!Array.isArray(data.sheet)) {
+    throw new Meteor.Error('bad-file', 'That file is damaged: it has no character sheet');
+  }
   await Promise.all([
     loadLibraryFiles(data.libraries || []),
     loadCollections(data.allowedLibraryCollections),

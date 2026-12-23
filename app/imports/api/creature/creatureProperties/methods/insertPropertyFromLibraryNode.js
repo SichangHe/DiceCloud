@@ -157,7 +157,7 @@ export function reifyNodeReferences(nodes, visitedRefs = new Set(), depth = 0) {
       // We are definitely replacing this node, so add it to the list
       visitedRefs.add(node._id);
     } catch (e) {
-      node.cache = { error: e.reason || e.message || e.toString() };
+      node.cache = { ...node.cache, error: e.reason || e.message || e.toString() };
       return true;
     }
 

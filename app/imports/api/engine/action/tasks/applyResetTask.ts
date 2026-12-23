@@ -4,6 +4,7 @@ import { ResetTask } from '/imports/api/engine/action/tasks/Task';
 import TaskResult from '/imports/api/engine/action/tasks/TaskResult';
 import applyTask from '/imports/api/engine/action/tasks/applyTask';
 import { getCreature, getPropertiesByFilter, getPropertiesOfType } from '/imports/api/engine/loadCreatures';
+import { RULESETS } from '/imports/api/builder/rulesets';
 import getPropertyTitle from '/imports/api/utility/getPropertyTitle';
 
 export default async function applyResetTask(
@@ -33,12 +34,30 @@ export default async function applyResetTask(
       break;
   }
 
+  await applyRestTriggers(task, action, userInput, 'before');
+
   // Reset the properties by this event name
   await resetProperties(task, action, result, userInput);
 
   // Reset hit dice on a long rest, starting with the highest dice
   if (task.eventName === 'longRest') {
     await resetHitDice(task, action, result, userInput);
+  }
+
+  await applyRestTriggers(task, action, userInput, 'after');
+  await applyRestTriggers(task, action, userInput, 'afterChildren');
+}
+
+/** Rest triggers fire once per rest, unlike the others, which are linked to properties */
+async function applyRestTriggers(
+  task: ResetTask, action: EngineAction, userInput: InputProvider, timing: string
+) {
+  const events = ['shortRest', 'longRest'].includes(task.eventName) ? [task.eventName, 'anyRest'] : [];
+  const triggers = getPropertiesOfType(task.targetIds[0], 'trigger').filter(prop =>
+    !prop.inactive && events.includes(prop.event) && prop.timing === timing
+  );
+  for (const prop of triggers) {
+    await applyTask(action, { prop, targetIds: task.targetIds }, userInput);
   }
 }
 
@@ -130,7 +149,8 @@ export async function resetProperties(task: ResetTask, action: EngineAction, res
 async function resetHitDice(task: ResetTask, action: EngineAction, result: TaskResult, userInput: InputProvider) {
   const creatureId = task.targetIds[0];
 
-  const hitDice = getPropertiesOfType(creatureId, 'hitDice');
+  const hitDice = getPropertiesOfType(creatureId, 'attribute')
+    .filter(prop => prop.attributeType === 'hitDice' && !prop.inactive);
 
   // Use a collator to do sorting in natural order
   const collator = new Intl.Collator('en', {
@@ -144,7 +164,8 @@ async function resetHitDice(task: ResetTask, action: EngineAction, result: TaskR
   // Get the total number of hit dice that can be recovered this rest
   const totalHd = hitDice.reduce((sum, hd) => sum + (hd.total || 0), 0);
   const creature = getCreature(creatureId);
-  const resetMultiplier = creature.settings.hitDiceResetMultiplier || 0.5;
+  const ruleset = RULESETS.find(r => creature.allowedLibraryCollections?.includes(r.collectionId));
+  const resetMultiplier = creature.settings.hitDiceResetMultiplier ?? ruleset?.hitDiceRegained ?? 0.5;
   let recoverableHd = Math.max(Math.floor(totalHd * resetMultiplier), 1);
 
   // recover each hit dice in turn until the recoverable amount is used up
@@ -152,7 +173,7 @@ async function resetHitDice(task: ResetTask, action: EngineAction, result: TaskR
   for (const hd of hitDice) {
     if (!recoverableHd) return;
     amountToRecover = Math.min(recoverableHd, hd.damage ?? 0);
-    if (!amountToRecover) return;
+    if (!amountToRecover) continue;
     recoverableHd -= amountToRecover;
 
     // Apply the damage prop task

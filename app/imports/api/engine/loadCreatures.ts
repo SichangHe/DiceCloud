@@ -320,8 +320,6 @@ class LoadedCreature {
       // Observe the creature's variables
       self.variablesObserver = CreatureVariables.find({
         _creatureId: creatureId,
-      }, {
-        fields: { _creatureId: 0 },
       }).observeChanges({
         added(id, fields: any) {
           fields._id = id;

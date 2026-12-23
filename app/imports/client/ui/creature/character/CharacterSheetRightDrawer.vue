@@ -3,7 +3,7 @@
     <!-- The roll log is a draggable bubble that shows the latest result, and
     expands into the full log -->
     <v-card
-      v-show="drawer || !building"
+      v-show="drawer || (!building && (!$vuetify.breakpoint.xsOnly || justRolled))"
       ref="bubble"
       class="log-bubble"
       :class="{ expanded: drawer }"
@@ -129,6 +129,8 @@ export default {
       pos: pos || { x: window.innerWidth - 280, y: window.innerHeight - 140 },
       animate,
       rolling: false,
+      // On phones the bubble covers the sheet, so it only visits after a roll
+      justRolled: false,
     };
   },
   computed: {
@@ -162,9 +164,13 @@ export default {
   },
   watch: {
     latest(now, before) {
-      if (!now || now._id === before?._id || !this.animate || document.hidden) return;
+      if (!now || now._id === before?._id || document.hidden) return;
       // Not the log of a character that was just opened, nor one left by an undo
       if (Date.now() - now.date > 5000 || (before && now.date < before.date)) return;
+      this.justRolled = true;
+      clearTimeout(this.hideTimer);
+      this.hideTimer = setTimeout(() => this.justRolled = false, 8000);
+      if (!this.animate) return;
       if (now.dice.length) this.$refs.tray.throwDice(now.dice, now.lines);
     },
     // Expanding makes it bigger, keep it all on screen
@@ -178,6 +184,7 @@ export default {
     window.addEventListener('resize', this.onResize);
   },
   beforeDestroy() {
+    clearTimeout(this.hideTimer);
     window.removeEventListener('resize', this.onResize);
   },
   methods: {

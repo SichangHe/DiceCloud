@@ -55,12 +55,14 @@
               </div>
             </div>
             <qrcode-vue
+              v-if="!staticMode"
               style="height: 100px"
               render-as="svg"
               :value="creatureUrl"
             />
           </div>
           <div
+            v-if="!staticMode"
             class="text-right mt-3 mr-4"
             style="font-size: 8pt; margin-bottom: -4px; page-break-after: avoid;"
           >
@@ -91,6 +93,7 @@ import PrintedSpells from '/imports/client/ui/creature/character/printedCharacte
 import { assertEditPermission } from '/imports/api/creature/creatures/creaturePermissions';
 import CreatureVariables from '/imports/api/creature/creatures/CreatureVariables';
 import QrcodeVue from 'qrcode.vue'
+import STATIC_MODE from '/imports/constants/STATIC_MODE';
 import { getFilter } from '/imports/api/parenting/parentingFunctions';
 
 export default {
@@ -101,6 +104,8 @@ export default {
     QrcodeVue,
   },
   computed: {
+    // Characters of the static site have no address others can open
+    staticMode: () => STATIC_MODE,
     creatureId() {
       return this.$route.params.id
     },

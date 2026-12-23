@@ -14,7 +14,11 @@ for (const item of program.manifest) {
   if (item.where !== 'client') continue;
   const dest = path.join(out, item.url.split('?')[0]);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.copyFileSync(path.join(src, item.path), dest);
+  if (['js', 'css'].includes(item.type)) {
+    // Images named in styles and components need the path prefix too
+    const text = fs.readFileSync(path.join(src, item.path), 'utf8');
+    fs.writeFileSync(dest, text.replace(/(["'(])\/(?=images\/|crown-dice-logo)/g, `$1${prefix}/`));
+  } else fs.copyFileSync(path.join(src, item.path), dest);
   const url = prefix + item.url;
   if (item.type === 'css') head.push(`<link rel="stylesheet" type="text/css" href="${url}">`);
   if (item.type === 'js') body.push(`<script type="text/javascript" src="${url}"></script>`);

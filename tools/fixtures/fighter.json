@@ -1,0 +1,498 @@
+{
+ "format": "dnd-character/1",
+ "id": "5eNk89iekwPRLpCw5",
+ "name": "Cliff",
+ "type": "pc",
+ "allowedLibraryCollections": ["5EKp4S55tDzRivSLn"],
+ "denormalizedStats": {"xp":0,"milestoneLevels":1},
+ "settings": {},
+ "experiences": [{"name":"Starting level","levels":1,"creatureId":"5eNk89iekwPRLpCw5","date":{"$date":1798032267074},"_id":"wEZxmKBcmvA6dCMej"}],
+ "libraries": ["4TCnYiivCqGG8inpo","68Ziee86nBLkepcSg","JgsZ53jWcd5NYMHqN","R2Y6tnG7h7bvsCHAh","naZPcHB9y5KiZERkL","nemYFTRcYuLuRWxch","sfDXpCg3KTbxKWTby"],
+ "sheet": [
+ {"id":"pQhcHczdL2JjHi2ST","full":{"type":"propertySlot","name":"Ruleset","description":{"text":"Choose a starting point for your character, this will define the basic setup of your character sheet. Without a base ruleset, your sheet will be empty."},"slotTags":["base"],"tags":[],"quantityExpected":{"calculation":"1"},"hideWhenFull":true,"extraTags":[],"unique":"uniqueInSlot"},"children":[
+  {"id":"kk6S2apATNM2Eaoko","lib":"QHm2JLhrEywQ4EhDa","name":"Tameran's Library of Everything (2024): Character Base","children":[
+   {"id":"RGeHhBHcadQKHuXtr","lib":"m5gtWWWqR82cE8erP","name":"TLoE 2024 Patch Version"},
+   {"id":"L5v6HjeYN9jiMrnpq","lib":"q3ygxQySaoks3PHzk","name":"Tutorial"},
+   {"id":"KX3jncn3SkHRweY3j","lib":"MumZzkb7CKvfJqY55","name":"Base Ability Scores","children":[
+    {"id":"HemHjhje6pSK4Njkg","lib":"Cde9vvRLoaM2sNgHg","name":"Manual","children":[
+     {"id":"tkqXpuomDs38WXFKK","lib":"J8vcotpMY5PcFRhs2","name":"Base Ability Scores","set":{"tags":["fixedAbilityArray"],"values":[{"_id":"Ayf7CJjrCq79xFQ52","name":"Strength","variableName":"unmodifiedStrength","value":15},{"_id":"TeTPwKpKDy6qfvJ3K","name":"Dexterity","variableName":"unmodifiedDexterity","value":14},{"_id":"eAD6MorJiLJCox4fw","name":"Constitution","variableName":"unmodifiedConstitution","value":13},{"_id":"shQxjRbHbh8r2b4Ms","name":"Intelligence","variableName":"unmodifiedIntelligence","value":12},{"_id":"BMHiPqKua7CNn4hSL","name":"Wisdom","variableName":"unmodifiedWisdom","value":10},{"_id":"42BFJpR2HPxdLRZwF","name":"Charisma","variableName":"unmodifiedCharisma","value":8}]},"unset":["cost","total"]}
+    ]}
+   ]},
+   {"id":"KRJDKyQkjzmXiTSH6","lib":"skj5k2TtfH5cho9C2","name":"Base","children":[
+    {"id":"jBkruLbRqQpbQi3S9","lib":"fYAFF35D2A7qEZJXB","name":"Stats","children":[
+     {"id":"GH5KRTnqe3iGMgHQR","lib":"BYMrae9iEaXiXKJtX","name":"Hit Points","set":{"damage":9},"children":[
+      {"id":"2Yy6ncmeytABAQEAv","lib":"Wdr6tH6sYMGfHqeJj","name":"Minimum"}
+     ]},
+     {"id":"SYtC8G63jfKGupxzF","lib":"oe5NiPc7qu4KuqP5e","name":"Creature Size","children":[
+      {"id":"AAjQ8qsBf2kS2Pdom","lib":"DfLLvwhbRg97BmCAP","name":"Unmodified Creature Size"}
+     ]},
+     {"id":"eG5sFRYF8fvA6Jp7j","lib":"XbxXkSHFNzgM2vuw8","name":"Creature Type"},
+     {"id":"kyEJQJKrr9fsey6fo","lib":"z7TxsyYk7uZxd7kED","name":"Sense Folder","children":[
+      {"id":"PaBZMkKJkdbSbubm6","lib":"JgoqWGaxKX7zQsEf5","name":"Any Sense?","children":[
+       {"id":"6BaCvmXG8fQiMSjbJ","lib":"NjN2w3RoJppGYWkHo","name":"Senses","children":[
+        {"id":"MacLmuNR59MnEX4JQ","lib":"cZRn2sq2oLohjicev","name":"Blindsight"},
+        {"id":"x4cCn7BpDhGqGSGas","lib":"48zukQZhyCSmASTw8","name":"Darkvision"},
+        {"id":"cJpE7MmPK7KLPbfrH","lib":"v5Qrdz4pXXc3QHJnh","name":"Tremorsense"},
+        {"id":"wPnR7RdEiafrpkkyj","lib":"bSy2SWdGJrDTGJ6ae","name":"Truesight"}
+       ]}
+      ]},
+      {"id":"rysDREzB647rxFRiJ","lib":"SYeWkTy6DQnWoYML8","name":"Sense Switches","children":[
+       {"id":"CGyzE8s2MNimwd9H3","lib":"5evefB36zx2wagKuw","name":"Blindsight Switch"},
+       {"id":"6ZvqoWWpf64mndnNE","lib":"HXAedJAsGQG4vEy7D","name":"Darkvision Switch"},
+       {"id":"yrhf2PsJTds2NQAP9","lib":"EcThBLKqhiPfKgQ34","name":"Tremorsense Switch"},
+       {"id":"zhMYzELBxmbq4rTuM","lib":"NzSGLuv9wrtMwu64N","name":"Truesight Switch"}
+      ]}
+     ]},
+     {"id":"siDTz6pxrDSgbXPEw","lib":"mLx3tZN7LxDeCoM8T","name":"Speed Folder","children":[
+      {"id":"xzEbAuAWxj7qNhiHR","lib":"WBRvDPTMj48JFwbsS","name":"Base Speed"},
+      {"id":"Dm3QyzTkJHfpGr3Y2","lib":"oHjr5mqi9hPTw2WtR","name":"Zero while unconscious"},
+      {"id":"Angd2iaTQPbo5QL4q","lib":"sj298wqxqBcfDMjo3","name":"Speeds","children":[
+       {"id":"Th9hNsQ9kKxEG6Z76","lib":"M7FNvsKco2HhGGzNB","name":"Speed"},
+       {"id":"fAZcz6kTCRX6qRqRD","lib":"tEnirLhHcWKuH2yTC","name":"Burrow Speed"},
+       {"id":"KAbHD3cPJZ9WaYtsp","lib":"ZLHQwnvoWLsniBKZ9","name":"Climb Speed"},
+       {"id":"qKjhQAtnCyTjxzNjB","lib":"PwK2J4wqbwFukWeJz","name":"Fly Speed"},
+       {"id":"HXGCc5oZLTW5gD7J8","lib":"89nfsYki3yKCrz6CG","name":"Swim Speed"}
+      ]},
+      {"id":"WsRDn739qL3ARRwBF","lib":"aB5cQq7nGXw4s7wGd","name":"Speed Switches","children":[
+       {"id":"FzJnHnwqpxKBTRzi2","lib":"nWHL6iSnKsxBykFB5","name":"Burrow Speed Switch"},
+       {"id":"uyeQkoxZdkbwBqaRm","lib":"GQ3d6kW7fPuHwkCH6","name":"Climb Speed Switch"},
+       {"id":"m5e2w2Ctn4WFZuwq9","lib":"uwrxFcfFXpSKEKYcu","name":"Fly Speed Switch"},
+       {"id":"xzLqHr5Nkcwr5vRa6","lib":"cFMbT7M6AAKFmDSaM","name":"Swim Speed Switch"}
+      ]}
+     ]},
+     {"id":"955eydgmwKHzAQcsK","lib":"npfSoqPYJebPTqhcB","name":"0 HP?","children":[
+      {"id":"vBPQHbeB9kJP4fyEX","lib":"qG7yiFzFmtvv4bWEZ","name":"Death Save","children":[
+       {"id":"JfZ7YxZpkTTnWYj8h","lib":"HmwuAHPKmtmC3qxaw","name":"Death Save","unset":["attackRoll","description"],"children":[
+        {"id":"4r4HE3wniQ8dcfuS9","lib":"PQukaDqasDgaApqeR","children":[
+         {"id":"Lb6Strb9NyRiA2SAc","lib":"wLanRjpJRrTtHCJ3J","children":[
+          {"id":"sRfzuoxXLSXFa9Gyx","lib":"FK2WGQhanu5F7H5Jx"}
+         ]},
+         {"id":"7M6FChAbhzfJJy9Qm","lib":"HX9TiFcKAYJp8LSJd","children":[
+          {"id":"X7PrC8PSGKzo9Fj7Z","lib":"SfjYgKJ84xJ8NuS4e"}
+         ]},
+         {"id":"ruewHR9bMjcWKPtgK","lib":"ZrQBpwNSc8SkvpMR6","children":[
+          {"id":"NFuxGz26utLWHucm4","lib":"qR9AoNkBgn9rkWckL"}
+         ]},
+         {"id":"bGSB63iFX4NJB36Qz","lib":"hu6cfLYZyqx78hWCH","children":[
+          {"id":"8J8Lm5nEiYHZv2dBe","lib":"BCJ3zF5dJKnpcszFB"}
+         ]}
+        ]},
+        {"id":"bBeA32M5t8RBwHYn3","lib":"ZnuszgcERjXks8Wx6","children":[
+         {"id":"zeEn3wgqzgzTCE5FX","lib":"qkKc53Ka9vcNyrD2C"}
+        ]},
+        {"id":"HaFXjZDybshQtJ3WH","lib":"rqnfZvTC9WuRX94nT","children":[
+         {"id":"pK6cWfsnz6YJDghEi","lib":"hRTRLNz2oY3WjmdMj"}
+        ]}
+       ]},
+       {"id":"abfpoTYSbBgBjXEJ4","lib":"ngxN9H9Tetahpdmfi","name":"Stabilized","unset":["summary"],"children":[
+        {"id":"3fzXgDgCX9Xs9r95o","lib":"YT4brkxF5WupZjFFu"}
+       ]},
+       {"id":"tAHGLCgZ7F8Sj4rQb","lib":"yr4Qu82db4kL6aaNT","name":"Death Save"},
+       {"id":"Jr3CMNTpgatHFT3LT","lib":"JtCMRRTBteAGQR2KT","name":"Succeeded Saves"},
+       {"id":"SfLSf6kt54Axm4h44","lib":"iFJdyyYWFbSXnyM3N","name":"Failed Saves"}
+      ]},
+      {"id":"yyFPi9Z9QPrG3YBvN","lib":"cftPHeuySGg9fBtiK","name":"Death Save Reset","unset":["condition"],"children":[
+       {"id":"myQsWkD7eHqZaq72d","lib":"kFQ5dqdL43atNrjAi"}
+      ]},
+      {"id":"KGPtDiZcAJ2YjbWwm","lib":"DzCy8s7xcZZZGc37x","name":"Death Save Reset","children":[
+       {"id":"F4p2w6hQqFw6EL4vb","lib":"vXRd5J8zw48ojwijm"}
+      ]},
+      {"id":"eRYqfrorq7YYfAns6","lib":"k2qwFBidAbbWLhBnN","name":"Dead or Stable"},
+      {"id":"XRoxyrh3bJeDEjfBD","lib":"hmKWwRuaEHsRWMNn8","name":"Incapacitated"}
+     ]},
+     {"id":"YW2v5BpS9DLx6qgPM","lib":"Df6sZt43RH8XcZ7rB","name":"Wild Shape","children":[
+      {"id":"L8apFas5QGx5AWFXE","lib":"yGWiptrPyyZM3rsjf","name":"Wild Shape Active"}
+     ]},
+     {"id":"anxPcrugNgCCwcx5k","lib":"D8H2Wy3cga5MCApMG","name":"Temporary Hit Points"},
+     {"id":"RzafXCBgPQxjXXwQR","lib":"Hmnzpdu5iRpZQTvDa","name":"Armor Class"},
+     {"id":"axh9yeSrbJuwApoXh","lib":"zGqKwHbPGz7fzFmMZ","name":"Initiative"},
+     {"id":"sgLMjt4CsaF3NXZTa","lib":"WpYjiZKCWemTr3Yzq","name":"Proficiency Bonus"}
+    ]},
+    {"id":"HmACACa5F9sYhvGDG","lib":"53o2XAiXu8KGqEW33","name":"Skills","children":[
+     {"id":"GmLYtNJ8ab5eoh8ex","lib":"3wwATQCi6vDXM9uZk","name":"Acrobatics"},
+     {"id":"Tyokzsx6WYiXGZ5uJ","lib":"H8gCQRRMo26Hnc8vx","name":"Animal Handling"},
+     {"id":"gAhb4393C7gindtoo","lib":"bJTtYRjegpyeqcMNP","name":"Arcana"},
+     {"id":"K7FDRyWeCHT2uGAP5","lib":"AaJHR2YbQjQKtssEb","name":"Athletics"},
+     {"id":"MN6r5w72mfx6Hhhwp","lib":"h48LYvZkE7PSvsENZ","name":"Deception"},
+     {"id":"ttfZP5EuTCnbFBdLJ","lib":"WvLGe3iCmbw9PqdpE","name":"History"},
+     {"id":"sWwKkHdCgiQNfyRrL","lib":"DHdrra6L5jPByJ9uY","name":"Insight"},
+     {"id":"N5HTYZAhF5P6EyBgT","lib":"PjgLBC5Krxeiqf9br","name":"Intimidation"},
+     {"id":"vqQmPu4Zr3NtH6PYQ","lib":"NwQdxGhR7a3AoHyDw","name":"Investigation"},
+     {"id":"gwWvk2uGMgEpe8bwz","lib":"JeKWce8P3jiR9Du6A","name":"Medicine"},
+     {"id":"FPMFuBRhfHJJfbcJY","lib":"fk7NzkMExp8hzu4ei","name":"Nature"},
+     {"id":"Bm6kS3QRk5FMj7eAF","lib":"dqLJ7jzmvw2BAzFrj","name":"Perception","children":[
+      {"id":"iLD6cQ3dPiYP9MeBe","lib":"MC38tAzinkDZzWtGB","name":"Show Passive"}
+     ]},
+     {"id":"G39R3G8Knh7bknb53","lib":"f3AHwMuy8mZ76fohQ","name":"Performance"},
+     {"id":"oT4ur4gYuWPtQLM9i","lib":"giGpg5Rpd6QewzdBJ","name":"Persuasion"},
+     {"id":"jefaeiScqKmcJnwpn","lib":"SkHaEh2qkCjnPbejx","name":"Religion"},
+     {"id":"4GKNvfdDH3hGXTyHN","lib":"ijZopjckBfuARQ6yc","name":"Sleight of Hand"},
+     {"id":"tNPdPmqQBLzMmniAT","lib":"kGNrfHAn7gvXQxZ9o","name":"Stealth"},
+     {"id":"NjTxneKBiXfc3tWA5","lib":"HCtNKhXjRcisTkyKg","name":"Survival"}
+    ]},
+    {"id":"J5kfgeZmPmFZ3tQii","lib":"czjAoZdXPCKNoj85C","name":"Ability Scores","children":[
+     {"id":"2gv2P4iZuNSgcnige","lib":"Nxkcngzo9DsQGPknX","name":"Strength","children":[
+      {"id":"2psyXWrtWLuHccQvc","lib":"LCfhwhKTgqCxnsZJx","name":"Long Jump Distance"},
+      {"id":"Rpm4RxJQ7HwCq67rc","lib":"5tWL3d32G2yjFBeiZ","name":"Standing Long Jump Distance"},
+      {"id":"27kz76xjJ432nrpYb","lib":"bbLotmkB3ng4c46kH","name":"High Jump Distance"},
+      {"id":"Z2XBSkmsPik4zFzpW","lib":"Q7gfCLoy3NAQ7EY9c","name":"Standing High Jump Distance"},
+      {"id":"xXXLphXpfm8A8mG5g","lib":"vwsf6sjxNGCD2FPzj","name":"Carrying Capacity"},
+      {"id":"ptigWPJs8uiAKDXRx","lib":"JRZcrpbQMmJgK8FHD","name":"Strength Save","unset":["description"]}
+     ]},
+     {"id":"M6JmtBvLGKunrQvcc","lib":"P8Ns2G8mpKsrz7PEb","name":"Dexterity","children":[
+      {"id":"6gab3gPAa3ovraaSw","lib":"APwHXzXqEcxb26HXF","name":"Dexterity Save"}
+     ]},
+     {"id":"W3AAvMFHm5kghGFWJ","lib":"euqNc83xc3wDHM7MN","name":"Constitution","children":[
+      {"id":"tJQFePmSQzKbNJjBm","lib":"K9oJzZP3AnyBeCXBD","name":"Constitution Save"}
+     ]},
+     {"id":"TweQRvDvYecDNirLw","lib":"h57MhCWfNGQGHb56o","name":"Intelligence","children":[
+      {"id":"Dy3QcuB9nJpX79gvg","lib":"uLwhRdgvSz7kwfDqi","name":"Intelligence Save"}
+     ]},
+     {"id":"sKCbps8mHfCWKx5YD","lib":"TiGyz4Q6Ly4kENHL3","name":"Wisdom","children":[
+      {"id":"wwYr8cvwxZC9akKZs","lib":"fYJdipXzjsfashPxY","name":"Wisdom Save"}
+     ]},
+     {"id":"kYZmsGGgfcaH7DKxG","lib":"PHTppS9XggP2GjgbZ","name":"Charisma","children":[
+      {"id":"6QPktg3TCts6k5Pzz","lib":"hG52yB86QnT9Sbjqg","name":"Charisma Save"}
+     ]},
+     {"id":"ki9qSseZgYC9tgnxM","lib":"ufvKTPw3gpSeE8awj","name":"Caps","children":[
+      {"id":"7W3KNLAdboLZuBFE5","lib":"F7NXdjTK9pWNChLN5","name":"Max Strength","children":[
+       {"id":"JRxqnjZSWNz9Gm3Xs","lib":"4aofQ8K4uD4ifiHuW","name":"maxStrengthScore"}
+      ]},
+      {"id":"EJMxLdvniy96Kdbe6","lib":"HJFKukxBbzqczLMH5","name":"Max Dexterity","children":[
+       {"id":"XwwKzgoZqpKQnZdJb","lib":"PRMuoCMuBYLHk66fk","name":"maxDexterityScore"}
+      ]},
+      {"id":"5NBzNYqfoSL2EaJmB","lib":"fbbE3y6rP7yeQ29PB","name":"Max Constitution","children":[
+       {"id":"L7tPxvx4Hm8kXoZcq","lib":"rCdkytpdPQzRPt8TE","name":"maxConstitutionScore"}
+      ]},
+      {"id":"sBurYvjn7LyutZ9B2","lib":"7GfuTrXL4bApFbd9Z","name":"Max Intelligence","children":[
+       {"id":"rYZoWmk2FQL58Jbsy","lib":"Y64BhAvgGTxLtDuma","name":"maxIntelligenceScore"}
+      ]},
+      {"id":"5dvsACt5ex7dEAT2i","lib":"kzWeYyLiTt9LeMrHM","name":"Max Wisdom","children":[
+       {"id":"qMQrTWWFpwFLT8wEz","lib":"kpL6Tw2qyEAbTEv3F","name":"maxWisdomScore"}
+      ]},
+      {"id":"BTgGHCZuQAXhcvb6T","lib":"R3H6mzgFy3k5LrF7j","name":"Max Charisma","children":[
+       {"id":"boDcydvNooMZHceEm","lib":"pZqoxSxpqAT2YCgTy","name":"maxCharismaScore"}
+      ]},
+      {"id":"deb4D4Gsf8mA3GyBu","lib":"3aFL6XJRJw469bBR9","name":"True Stat Cap"}
+     ]}
+    ]},
+    {"id":"WDxKNPyKFtXNbnnGi","lib":"gSL9cM4npnywhSX3F","name":"Base Attack Modifiers","children":[
+     {"id":"Px9yphuy8vm2REmDN","lib":"Zk8Kmy33NYLg3zaPP","name":"Finesse Modifiers"},
+     {"id":"a3MiCq3AbEeZ9hfvo","lib":"yNThEX8aSr2LQ5Eod","name":"Strength Modifiers"},
+     {"id":"tKipbqbxJkHWMyeDk","lib":"AZWmu9LNiZKx68nXa","name":"Dexterity Modifiers"}
+    ]},
+    {"id":"KzgN8TjYhXT895QuJ","lib":"pRzGEW68ZBrokwYCP","name":"Base Damage Modifiers","children":[
+     {"id":"uMNzLJeGaTvARrvp3","lib":"aMCzowCv8rmxJ9bEJ","name":"Finesse Modifiers"},
+     {"id":"KudskwqEr9KQzqY7k","lib":"T6vj2FodAZmDwmFq4","name":"Strength Modifiers"},
+     {"id":"yfZMbMS8o9RNuQcfN","lib":"tPgHkKpBjqyAYCvHf","name":"Dexterity Modifiers"},
+     {"id":"tiurLBx2stRpJHWsd","lib":"6vvwimBncTijpsM2T","name":"Two-Weapon Fighting","children":[
+      {"id":"MApdCh8N4sCPAD7rc","lib":"E7uxSmsDuTiJm3QNK","name":"Finesse Modifiers"},
+      {"id":"5QtZf3NW5LPvDLu6a","lib":"Kk5gtvH6oYwemF8kZ","name":"Strength Modifiers"},
+      {"id":"jiMXE3JNhXxaC4mfo","lib":"GmX8jiG54vdrYJYzD","name":"Dexterity Modifiers"}
+     ]}
+    ]},
+    {"id":"QNLf4CpMSxQEBWzpn","lib":"pqv6RkPo7LW8MsCX4","name":"Time based reset","children":[
+     {"id":"ZDayLnLws25dhE8eD","lib":"sM7vTaQuwCg22Ba9z","name":"Dawn Toggle","children":[
+      {"id":"obo3acLj3owT69wRi","lib":"ouzXJbCnPA5ErfR8H","name":"Pass Dawn"}
+     ]},
+     {"id":"bXq4MbxAtatP33Mo6","lib":"A34pHEtK6pH7XP5LD","name":"Dusk Toggle","children":[
+      {"id":"RMSoML8sNYy9D9B29","lib":"JKkDK2ZJwS83zkkCa","name":"Pass Dusk"}
+     ]},
+     {"id":"oGMMZWaPc8aKkbfEz","lib":"5PBdR3quNf3giSavt","name":"Midnight Toggle","children":[
+      {"id":"BTT2vJn4BbCxS23k7","lib":"oDf9s3DLyxmDt3xnD","name":"Pass Midnight"}
+     ]}
+    ]},
+    {"id":"Rh6fYBBAZf5zWyN3b","lib":"sYT8pppgtkdfM8jMQ","name":"Global Toggles","children":[
+     {"id":"QnT8Z2dYb9JaSdk5R","lib":"4fE9b9ANTnJ6t9765","name":"Polearm Master"},
+     {"id":"nrSSh4rx97qSvMfek","lib":"4sqcYHRBWDhz7nkZx","name":"Two Weapon Fighting"},
+     {"id":"aio9fETtTri4yiDEW","lib":"2RBDH9ayiyxLDY8Ls","name":"Dual Wielder Feat"},
+     {"id":"ibAfbqYXpnJB9iMtv","lib":"ZsyvCrMWxKKu7eqDe","name":"Hide Simple Melee Weapons"},
+     {"id":"WKvhkJ7uMk5qwHhrB","lib":"2vfov7p9no9qvemo4","name":"Hide Simple Ranged Weapons"},
+     {"id":"PMsJitaLQ2bWJLyp4","lib":"Z5iBmAj4HMQ25NCod","name":"Hide Martial Melee Weapons"},
+     {"id":"FAQGSQD9WjJ8TnnNv","lib":"N7uiEek6T9MDKotQN","name":"Hide Martial Ranged Weapons"}
+    ]},
+    {"id":"NQm8ZWgyvaY3fcq4c","lib":"r35yfEh33nzxTXYZz","name":"Misc","children":[
+     {"id":"5h9ssjoBStJCQ9HuL","lib":"twr69rjAj67pE66MR","name":"Hit Dice Toggle","children":[
+      {"id":"DJ5tWwD5Eiw5opAsD","lib":"Jcnq3WGun5c8fp5Ja","name":"D6 Hit Dice Toggle"},
+      {"id":"Q5Y6FzTYqmTpvjwDC","lib":"vhyAYkitLwEvgXdk8","name":"D8 Hit Dice Toggle"},
+      {"id":"MTBxKT5THJ9Qb9sJe","lib":"gFtx382vqbcYtLemY","name":"D10 Hit Dice Toggle"},
+      {"id":"EXMmRGWj6BjmCz3uC","lib":"xj6NErmAQuh2bjSJD","name":"D12 Hit Dice Toggle"}
+     ]},
+     {"id":"8sfoxWJnGtfNoCyob","lib":"Z2v4voJ6LWQozumWx","name":"Highest Spellcasting Mod"},
+     {"id":"mejyBSSGuYqMJbvDq","lib":"Tf9Dnbbojh6QTf6yP","name":"Incapacitated"}
+    ]},
+    {"id":"czD93RBqhQPCGFPpk","lib":"oLNy7S7sz7fDgEZkn","name":"Heroic Inspiration","children":[
+     {"id":"K8NyDudSCF8iQn2Qb","lib":"aYKkmSCapEAecwCJj","children":[
+      {"id":"qcnpiw7s73J5jNMfG","lib":"gy6goYe54pWqAer4K","name":"Heroic Inspiration"},
+      {"id":"49ySd7iYYWFuXagcX","lib":"vJPMZvvfXbRmkYoZY","name":"Heroic Inspiration"}
+     ]}
+    ]}
+   ]},
+   {"id":"8xmeSeoqSFLWGfKoo","lib":"9HZvroLeoYKpWRqYK","name":"Backwards Compatibility","children":[
+    {"id":"qMBKAcvhiEZxsxiKL","lib":"dpoZLaw3hCD8WJj6W","name":"Racial ASI Disabler"},
+    {"id":"KAeYZbNC45oL4i5zw","lib":"Lp2qWtKjbupowkhie","name":"Backwards Compatibility: Speed"},
+    {"id":"P22HNBwraJWf6Rfa5","lib":"Tz5Wuf39XpNewXsCr","set":{"cache":{"error":"No document could be found with id: BXTHWHmW24jSyzv5k in libraryNodes"}}}
+   ]},
+   {"id":"y9TpwRBgWRNWawi75","lib":"wNQKBrXm8bDTdRKkr","name":"Species","children":[
+    {"id":"FG8pSYnY732hvswTk","lib":"wWPXhMHPrHB6X57dk","name":"Human","children":[
+     {"id":"oN8iRa73JmpABtknd","lib":"627Ng57Fy3G7HSfJf","name":"Creature Size","children":[
+      {"id":"SoWoQghurSEWjP3PD","lib":"BdhKR89h4MQsKb59A","name":"Medium","children":[
+       {"id":"nFty4NoedevyWQaS7","lib":"gnrj2DkvPaDYMuftc","name":"Creature Size"}
+      ]}
+     ]},
+     {"id":"ppv3LKnuTkH7nRErJ","lib":"tg34iyzs4WzaNtYEw","name":"Speed","children":[
+      {"id":"KX6Bx3tavtsdaz4PG","lib":"u7n5qgNPZQdsMhoxx","name":"Human"}
+     ]},
+     {"id":"8iR6WyDMLj8ed5CXx","lib":"EHTZ6Zu6SuMiGPBRR","name":"Resourceful","children":[
+      {"id":"37B542fg77AsL7QXe","lib":"vN8Gxnd3E7aBbNqby","name":"Resourceful","children":[
+       {"id":"DqK4kxPiwLGyxQb5J","lib":"Griubcn6D3G6AoXkC"}
+      ]}
+     ]},
+     {"id":"8WLdWop2RhMyJANaW","lib":"ybvHwJ9NMrdCxFxYw","name":"Skillful","children":[
+      {"id":"o2SMFZsHMnQALbs5g","lib":"6oCZ3yniYfABN2BcP","name":"Proficiency: Perception","children":[
+       {"id":"KGktf9fDDMYZEeWak","lib":"vLH7YveFS9fqZiSPJ","name":"Perception"}
+      ]}
+     ]},
+     {"id":"pvNuGiBn3BSrvsBiM","lib":"H7wibjwDiZ7Nj5Qbr","name":"Versatile","children":[
+      {"id":"nSmKkPcYuTD6gK6sJ","lib":"XEiB4MZoQXX327XRj","name":"Tough","children":[
+       {"id":"h2fjFPzaQHHPLXKGw","lib":"M3ugnAHSgWCT2opAu","name":"Tough"}
+      ]}
+     ]},
+     {"id":"RAitdhXmKjciDj48c","lib":"sxwCCoagFNGf5QQ84","name":"Race"}
+    ]}
+   ]},
+   {"id":"uaF6nsZzjHNmqkMuT","lib":"mL9xr95WN7HrSeXkG","name":"Languages","children":[
+    {"id":"LkX5j63sCbTpsBxXY","lib":"WP7ey52XYzEJ4SW6b","name":"Language: Common","children":[
+     {"id":"6ZS3yvczP9n3qAPny","lib":"xRv6wcf58emrXMArR","name":"Common"}
+    ]}
+   ]},
+   {"id":"QYM2kKDHY9DFYwT5f","lib":"npM7LGfq3cZ9qoi2c","name":"Background","children":[
+    {"id":"iseRRKMn5fYCsbnwk","lib":"9YNxJKYgod4KFLBmt","name":"Soldier","children":[
+     {"id":"pjDkSWqfqXeAR5t5K","lib":"tRaETjACqrozqivAp","name":"Savage Attacker","set":{"tags":["backgroundOriginFeat","LoV"]}},
+     {"id":"7SKSgznp8BT8QB2Nf","lib":"5j65jyfME4j4ncExA","name":"Background Ability Score increase","children":[
+      {"id":"n666uKciKSLn4yHjb","lib":"tvzqe3XyvbiiFR7Kx","name":"+2 Strength","children":[
+       {"id":"xf7j2RuzwfMdQqyrm","lib":"7DEooxs8BK8E7g4or","name":"+2 Strength"}
+      ]},
+      {"id":"BZxWjyMRnEt7diLg8","lib":"Mm2rHFGEmvBGrLtAy","name":"+1 Constitution","children":[
+       {"id":"zAow64PfRjTFtcdKs","lib":"mq7qcAkkdCx3sF4Li","name":"+1 Constitution"}
+      ]}
+     ]},
+     {"id":"MTP4QCx9sRxsPfTr9","lib":"hoRgkfAwSrcRCNFbg","name":"Soldier Proficiencies"},
+     {"id":"S2ebfY6gAfSGcPAsP","lib":"9gaRdRHFAg5WFs8fL","name":"Gaming Set Proficiency [Soldier]","unset":["description"]},
+     {"id":"aCFLuHzr7HKZwZuSm","lib":"N85LnQaeDgvDm3rJa","name":"Starting Funds or Equipment? [Soldier]"}
+    ]}
+   ]},
+   {"id":"66j6ePRQthMvbDdh2","lib":"ibZ6TsQ5noTYtJrBb","name":"Starting Class","children":[
+    {"id":"eaWHt6JdXygSMeSHs","lib":"RGn6F3oegQh5P72TL","name":"Fighter","children":[
+     {"id":"RoBunvu6G4HJgZzr3","lib":"mi78NnNj7wGtaitHE","name":"Fighter","children":[
+      {"id":"T47ajwKwm4Ahdw4g4","lib":"ns5TCER5EfgXyad9z","name":"Fighter","children":[
+       {"id":"zxTsxQySdKnjyA3cb","lib":"nR74DN4RGvgmGLC9N","name":"Hit Dice","children":[
+        {"id":"JWZ5QjdaPPGd26Q8B","lib":"NjojJ2aphwJmBfuRR","name":"d10 Hit Dice","set":{"damage":1}}
+       ]},
+       {"id":"djfcaBLz4TrR9aLTq","lib":"xTeZ29s8yJhiDfqf9","name":"Hit Points"},
+       {"id":"4xmdN4EQiGgsAbtfS","lib":"ZbmCMjMTjjBbis9ur","name":"Fighter Proficiencies","children":[
+        {"id":"jtqJmxTkYHMtNuPuF","lib":"P64N88LJ5MNtLzFrC","name":"Light Armor"},
+        {"id":"HENMqr96iip6S5o32","lib":"BbJJJsBLZYk6rqicw","name":"Medium Armor"},
+        {"id":"T8CCSKXo3QMR3zdNC","lib":"JwMgeMc8RTaX3qW8v","name":"Heavy Armor"},
+        {"id":"3zB5HwJAc9PvXt85C","lib":"gpp4s6GkcC6Ps4Qui","name":"Shields"},
+        {"id":"HGCZFZcz36SrzEhFw","lib":"eJ6DqakNxXAjWx86p","name":"Simple Melee Weapons"},
+        {"id":"eW9eh6MyNQzBPc8Yg","lib":"hqCvPbSi69RenYdyq","name":"Simple Ranged Weapons"},
+        {"id":"ezTD4qzhwHPQcw2WS","lib":"e6TAMHH4ztyyKbGwc","name":"Martial Melee Weapons"},
+        {"id":"h4kze8rHfHSfzbDGt","lib":"yqSHSMqcw5Gaf5MvJ","name":"Martial Ranged Weapons"}
+       ]},
+       {"id":"z8ocwDYdMPC6uR5vW","lib":"Lf3JLRu3CK8jdHGx2","name":"Skill Proficiencies [Fighter]","children":[
+        {"id":"tjtT7ticSkHjSRrwo","lib":"Fq2mkmLugvuKokxSt","name":"Proficiency: Acrobatics","children":[
+         {"id":"BSdda9LXSv3T469gu","lib":"K9ZC6jrw2sdkChjed","name":"Acrobatics"}
+        ]},
+        {"id":"DGvq2xwx2Nscrq3Hk","lib":"mSNWybb8wzoMvTH5i","name":"Proficiency: History","children":[
+         {"id":"LcwN3X68rw4BaTFuW","lib":"vnRRHj5DEsboHxZ7L","name":"History"}
+        ]}
+       ]},
+       {"id":"GR6uvNg6q4Tu7da5R","lib":"nLE27ASvFiQqvd4s5","name":"Starting Funds or Starting Equipment? [Fighter]","children":[
+        {"id":"kDMSFKRuq26LhxQsg","lib":"c3T3FLQiMnvJvB38P","name":"Fighter Starting Equipment (A)","children":[
+         {"id":"6jSehhcNkf2vTxaB9","lib":"WLhPgMxvZPqAfvGJg","name":"Javelin","children":[
+          {"id":"xb3Bn3M5qTH9kegPx","lib":"6bShaxz9TxKcaDT93","name":"Weapons Equipped","children":[
+           {"id":"aRZRyAEkoebKRSzHg","lib":"JwauRJK7LoDvm8No8","name":"Weapon Equipped"}
+          ]},
+          {"id":"2mzrNoYiPtb6Kxdsp","lib":"SvMJX7ZzpuhYxaaws","children":[
+           {"id":"FoaaxF6hGzXykf6T9","lib":"J7AZ9stwzXfvcHaY3","name":"Javelin"},
+           {"id":"M66GsgKWGg5B6L8rR","lib":"mS3vTFHruAHiysYpp","name":"Javelin","unset":["description","summary"],"children":[
+            {"id":"3jEB3nGtGY3TH4jXj","lib":"aQWvk6oFBvXGBY9rG","children":[
+             {"id":"KSnPESeYrDHtSkD9Q","lib":"iDrX8p9tv3AmhaxDW"}
+            ]}
+           ]},
+           {"id":"5Px5t5edyNBSv5a4m","lib":"CEZupc5vFBWLjcRgm","name":"Javelin (Throwing)","unset":["description"],"children":[
+            {"id":"2dFr4HrSpo3rMKSe4","lib":"BREHzdx4f7J97wrQ9","children":[
+             {"id":"z2AhshiXzv4iTkbsF","lib":"bvdSHiPXEbi4z8eQf"}
+            ]}
+           ]},
+           {"id":"Hr5EZiZyKu2J9Z5vv","lib":"RvYTaiBpnRdmvnfrz","name":"Javelin (Two Weapon Fighting)","unset":["description","summary"],"children":[
+            {"id":"nNJWNzsFfe3vC3fRL","lib":"zM3a2t6uBtg3o5xQ5","children":[
+             {"id":"vDZMrYJQGFBqgArQY","lib":"vXuQ4DQupS2Af4GYK"}
+            ]}
+           ]},
+           {"id":"uZM6h87dvgdvRTrbN","lib":"29DqpE39W86stuZqW","name":"Javelin (Throwing, Two Weapon Fighting)","unset":["description"],"children":[
+            {"id":"iwwZBjf2jagDrZNft","lib":"LPuLkSxHdb342LDqg","children":[
+             {"id":"DNRTjhWHrQ9wi9KKP","lib":"KW5cicdopjR63ug2X"}
+            ]}
+           ]}
+          ]}
+         ]},
+         {"id":"cnhGLAjya8ixe2ZuK","lib":"S3SQbvrm2rCHgEGXZ","name":"Coins","children":[
+          {"id":"GexaDrSriizdGdYEi","lib":"8G79qeZufcuvQjtys","name":"Platinum piece"},
+          {"id":"dkYfActxLo2C42SJk","lib":"rLn3xYNT36h2zKqv6","name":"Gold piece"},
+          {"id":"DTkHch5iQnMBDMN9X","lib":"8QEXdxE3D6vWBvjQC","name":"Silver piece"},
+          {"id":"Bc5iKfAyGrMYXc5Yo","lib":"irhfxdvjABPsGRcQa","name":"Copper piece"}
+         ]},
+         {"id":"XNEX3qcN3axsLLu9i","lib":"hu2EkLggmKjrXpA2P","name":"Dungeoneer's Pack","children":[
+          {"id":"Sb2EudpCDKDCsHk3M","lib":"CdRPdogmXvBDmxzLK","name":"Backpack","children":[
+           {"id":"8hiTKoR5BHWCRZCY5","lib":"K4GAZkyuKuToikDky","name":"Backpack"}
+          ]},
+          {"id":"ARJQhk8rSzGyDibuc","lib":"ceHXB46XzbqNo3L98","name":"Caltrops","children":[
+           {"id":"N5YCH3XoWJ4wRJzM8","lib":"w8Aay3mgKBKjqZPqp","name":"Spread Caltrops","unset":["description"]}
+          ]},
+          {"id":"wf8ac4bApSy8NSbHa","lib":"kmSLgiPhA3nYy5jZ5","name":"Crowbar","children":[
+           {"id":"DKBZK4i6MeAJbWDQE","lib":"zGEdL7RR3SEFBPt3J","name":"Crowbar"}
+          ]},
+          {"id":"seLYedtwpq2MLxzXy","lib":"QpZRuTgfsz68YaB2y","name":"Rope","children":[
+           {"id":"sYNmjZRwhcBoYXDNa","lib":"iiu3WKxDf4ETZNjw9","name":"Tie Rope"}
+          ]},
+          {"id":"cHtgYTaARBgYvSjSA","lib":"AaFjNByJaWn7qCjxu","name":"Tinderbox"},
+          {"id":"v4zTZhbQ3ZZJYDpoS","lib":"pM57F4DwCPPa2aMWu","name":"Waterskin","children":[
+           {"id":"phe86x5g4GGn9ehBw","lib":"SyhmHXqNhCzDQy9fi","name":"Waterskin"}
+          ]},
+          {"id":"3RLqHqgHY6gwCBRvH","lib":"teyLvPJ5tQRiaCz8f","name":"Oil","children":[
+           {"id":"ppwySEzY5NhyqrSrP","lib":"4ba6iruz4NAJ3TWiH","name":"Douse Creature/Object","children":[
+            {"id":"xxdLNLsfyiXJWZvQy","lib":"crqGXBQpJGWFBShf8","name":"Oil Save","children":[
+             {"id":"WrHBMcz2ae7RprHHK","lib":"JPmusad4jpTB8wyut","children":[
+              {"id":"SYzLR9h9kwbF8fsZb","lib":"SYyrwDwzDyQCrdvap","name":"Doused"}
+             ]}
+            ]}
+           ]},
+           {"id":"RNvtJWBWoTDaqbsTP","lib":"2rb47GZBBmpAi3dfG","name":"Douse a Space"}
+          ]},
+          {"id":"5qFQ7xxvdiTH4E6hY","lib":"coWtaHqB8uwJXiFjt","name":"Rations"},
+          {"id":"PynajemQwYRvkyNYk","lib":"LNvMHk5hFzznsxrns","name":"Torch","children":[
+           {"id":"hd8WjE85ux7j8vPs6","lib":"DMi56D77dmEmvt6Nb","name":"Torch","children":[
+            {"id":"tbPYwrfjzs9cArJeL","lib":"Nd5yo5CCZpLQDHDxR","children":[
+             {"id":"JCHjZpmaC52Lu5L2p","lib":"s8mHRZqPqF3fuK2Aa"},
+             {"id":"E2YQoRaCt5sbQB2oh","lib":"tCprPsxu8MqmG6AEf"}
+            ]}
+           ]}
+          ]}
+         ]},
+         {"id":"rdC426rocuFACSK83","lib":"SbCLSECnYRA7GwmQ7","name":"Flail","children":[
+          {"id":"EiptBBCuTeXqxAooi","lib":"inMasB2cgzL8uPqX2","name":"Weapons Equipped","children":[
+           {"id":"AQi8BsfKFbQiLDsZP","lib":"GECiXHuNJXSmx2iQ8","name":"Weapon Equipped"}
+          ]},
+          {"id":"vEiReg5xpW59sxMEA","lib":"ZBTZRiSqf3aMCva2k","children":[
+           {"id":"rBZi8Sd9Tvv7Gk8qs","lib":"8wzs5ANBMt3k3JHQ9","name":"Flail"},
+           {"id":"QWSfAaDSvWvQzRnP5","lib":"oTnupuc9xJMjrm9iM","name":"Flail","children":[
+            {"id":"QGuXvetD6kTwWoqHC","lib":"wkWH43QaXgEJjRg9Y","children":[
+             {"id":"RXtSC53EMuMuKTmpB","lib":"J2QouvXjot3m6chCZ"}
+            ]}
+           ]},
+           {"id":"NoSdcXwdcDRpwLLxw","lib":"6KyQfgeBjjkgRZQC7","name":"Flail (Two Weapon Fighting)","children":[
+            {"id":"e747B2M9DaTa4aDbv","lib":"ZiJEphZ7kpysp4bgR","children":[
+             {"id":"fuP6PEKx6veJ6id3H","lib":"xpju8nMQmK57RSckj"}
+            ]}
+           ]}
+          ]}
+         ]},
+         {"id":"rZj5TMYjmymKQtQ2E","lib":"snCJLEmBwR9XWCAJN","name":"Greatsword","children":[
+          {"id":"Xhn4YPHRtysParWwh","lib":"XnXhYPH7ftR34P6Qt","name":"Weapons Equipped","children":[
+           {"id":"fEdKMYoGnWwp6xGeq","lib":"6wwuZWTBu8sK7fhCz","name":"Weapon Equipped"}
+          ]},
+          {"id":"jbJ4RBam8JjAiTxmm","lib":"4tsBgHXLpFGPcX84c","children":[
+           {"id":"BKDxT24JWmtL3mAkK","lib":"yL8moBGGBLa7gopfH","name":"Greatsword"},
+           {"id":"PenLzMRRsZdcxYKsb","lib":"memgtyGvZ96sFZCzu","name":"Greatsword","unset":["description","summary"],"children":[
+            {"id":"wqCDNMSMeda29ZvwF","lib":"DAQqxHyLgNfMDLqm2","children":[
+             {"id":"NvLzdun76Lr2Mz9FE","lib":"ZnbCZ5mCfcypychWd"}
+            ]}
+           ]}
+          ]}
+         ]}
+        ]}
+       ]},
+       {"id":"WvmmKCs44jnKEdgnn","lib":"4xHb76rFJ9zX9cCpN","name":"Fighting Style","children":[
+        {"id":"zoiYkBvHLnQmmuWfs","lib":"JHgn9HM8vW6mbvg3g","name":"Defense","children":[
+         {"id":"5vF7Qi2cacnkkmymP","lib":"Bur9GeRRfCvs237Bs","name":"Armor Check","children":[
+          {"id":"aM9m8sidtkG5B4tZy","lib":"wcPxMRDpWdB9HSvZE","name":"Defense"}
+         ]}
+        ]}
+       ]},
+       {"id":"9zFZwMRQXwA7Nfkk2","lib":"KXW84erumMqxFdBnH","name":"Fighting Style"},
+       {"id":"gMqRuWZtdb7wajh2h","lib":"9Rcx6M7byJCDXDWrt","name":"Second Wind","children":[
+        {"id":"c3bd3ozb2y7BkKrjo","lib":"JPBiHddFBN79ua9gu","name":"Second Wind Uses"},
+        {"id":"CZ3JZdumq9MKixX4e","lib":"PvfhoynHyddvGcprj","name":"Restore Second Wind","children":[
+         {"id":"weTANMk5scqobtukT","lib":"bBtebDTtA7JkSQDnN"}
+        ]},
+        {"id":"5X8CgqjsXE5HApNax","lib":"osXyawP7HHMH84vJo","name":"Second Wind","children":[
+         {"id":"vDCkPMrJvoPsKww4B","lib":"2C88EhaWi3jPs26Bt"}
+        ]}
+       ]},
+       {"id":"goTFyi6wM7siCJded","lib":"sBdoNwyodLMHsjCJo","children":[
+        {"id":"52B6hj5BoBiQicXaA","lib":"QzJskXRaqkTCDRP6P","name":"Weapon Mastery"},
+        {"id":"RwQ6vd8f6EiufrbsF","lib":"r5nmgTwL3yMPj93ta","name":"Choose Weapon Masteries","unset":["description","slotCondition"],"children":[
+         {"id":"trGGMga7EYvuoZv5L","lib":"FqigRhq2J7b9gcq7L","name":"Longsword Mastery","children":[
+          {"id":"hBMRhSotzZ7eENagr","lib":"uBXwsBF5YmuEZzTZd","name":"Longsword Mastery","children":[
+           {"id":"8E6xzNcsHJ4Ec3TRe","lib":"yyciCfoCmXtt2BAkB","set":{"cache":{"error":"No document could be found with id: 4NjcnMSt4Y9z5irmf in libraryNodes"}}}
+          ]}
+         ]},
+         {"id":"fNWnzLdN3EFgnyS9m","lib":"xYzf32NHPXhxbCbov","name":"Greatsword Mastery","children":[
+          {"id":"C2Ro2LqiJs9YZfKkG","lib":"Z9Sg6nyd76LEmr66e","name":"Greatsword Mastery (Strength)","children":[
+           {"id":"Nmq7un9uGy3JQSzXY","lib":"u3jyTDF3RBGBmXR5H","children":[
+            {"id":"tSLF7JgpRMQHbBhEH","lib":"Suj5rjSsB5Gu6u4uZ"}
+           ]},
+           {"id":"Z2DAnZcd8S23jnJgt","lib":"PCDDoSjjH9m6pMZ4N","children":[
+            {"id":"KFKBvm4SH3vh2YLRA","lib":"cTR3M9kZ69omLBf2c","children":[
+             {"id":"JwKbtH9ZPq5bZyknS","lib":"Hn9ixdkLH9WWttPg9","set":{"cache":{"error":"No document could be found with id: uqvXgemAHKchyzhNg in libraryNodes"}}},
+             {"id":"i2jZs5pBCgnHG4WQH","lib":"m4B3RcEQgoENQGSFb"}
+            ]}
+           ]}
+          ]}
+         ]},
+         {"id":"GvweGnLasJHj6AFGZ","lib":"PBc6bEe8etvrdunhE","name":"Javelin Mastery","children":[
+          {"id":"FoSgnT77QXBbXNAF4","lib":"ZR9XXARAxujP9j5wg","name":"Javelin Mastery","children":[
+           {"id":"JWBA7eQKznv35WMpv","lib":"stmJnuzJfTYfT8Pjp","set":{"cache":{"error":"No document could be found with id: z6pJbMuST2HcGnMuB in libraryNodes"}}}
+          ]}
+         ]}
+        ]}
+       ]}
+      ]}
+     ]},
+     {"id":"TDqbosWtnXNc3XTo6","lib":"F6dqTjCBz3qAMq3eq","name":"Multiclass"},
+     {"id":"9zYs8AqbSFnMsQvy2","lib":"qXAwirui4SQ5732CM","name":"Starting Class: Fighter"}
+    ]}
+   ]},
+   {"id":"iNsTTw5f3K6aRJya9","lib":"n5w6tEFTcbs4qXTez","name":"Conditions"},
+   {"id":"uYNzJLcQkCx8Sd2fA","lib":"Nd8SLeKqKZfArCMSG","name":"Extensions"},
+   {"id":"3bc5TEeYxqerpBweA","lib":"n99FmZZjmyJYfzoJz","name":"Patches"},
+   {"id":"KgDmdhTreF2Dabf2n","lib":"4xw5PxAZYajvhX5kd","name":"Items"},
+   {"id":"STJosP2pnbG9xSspm","lib":"HgyMun7txscZfGM8S","name":"Sources","children":[
+    {"id":"mxp8WkmTdPsmkxQkp","lib":"Ecv6np9u3vtWrYSoe","name":"Player's Handbook (2024)"},
+    {"id":"95mN2Mqxeop42am2j","lib":"zrFjzGaHwaQnrxRjK","name":"# Bundle Core Sourcebooks (2024)","children":[
+     {"id":"i7pgxAuoTN5bc3aSh","lib":"Ecv6np9u3vtWrYSoe","name":"Player's Handbook (2024)"},
+     {"id":"TYHmJa2rRKa3TX8tg","lib":"zj8ozYcyzw89YqcEJ","name":"Arcana Unleashed"}
+    ]}
+   ]},
+   {"id":"6oyy4AiRgp4ZQNSLx","lib":"kA3HrWenb9nuwRWcC","name":"Tameran's Library of Everything"},
+   {"id":"QAA9MqZNNAmCPBPkA","lib":"Cj4uMiGGnPypJPgu2","name":"Tameran's Library of Everything 2024 Installed"}
+  ]}
+ ]},
+ {"id":"cQGT9au6BQ559JEie","lib":"DhgShmXYXB5eKQysH","name":"Chain Mail","set":{"equipped":true},"children":[
+  {"id":"R2RmamHWL7crr4oRJ","lib":"uNE6JCHbAWxiZYbiJ","name":"Chain Mail"},
+  {"id":"6K4rHaL6Wv2bToWpm","lib":"34fu4KLHSLKdGRhZN","name":"Chain Mail"},
+  {"id":"6Bb8RjehRpABvpuzb","lib":"TGBjm3MXAfjLphDq8","name":"Not Proficient?","children":[
+   {"id":"JjiuxGmwwJieFYvgF","lib":"MjksD2aiJpXriW3c3","name":"Not Proficient"}
+  ]},
+  {"id":"iBbz8TwfTwW32eyFi","lib":"Gebjt46h3b8y5zoGC","name":"Strong Enough?","children":[
+   {"id":"45pG9zPZgxsc4HASL","lib":"z7mctDdaALeLXyX69","name":"Slowed Down"}
+  ]},
+  {"id":"5SfyCQ4HneDCdbcL6","lib":"hyKgjn5PXZLdGSKDn","name":"Heavy Armor Equipped"}
+ ]},
+ {"id":"bewHwdcN36pxacywg","full":{"type":"folder","name":"Inventory","tags":["inventory"]},"children":[
+  {"id":"vAuCJ5ELx6WbvtXFF","full":{"type":"folder","name":"Equipment","tags":["equipment"]}}
+ ]},
+ {"id":"q33KwZhzBhKRKRJvP","full":{"type":"folder","name":"Carried","tags":["carried"]}}
+]}

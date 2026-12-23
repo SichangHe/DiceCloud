@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build both targets unminified and run every test, in parallel. Prints failures.
-# Usage: SAMPLE=some-character.json CHROME=/path/to/chrome tools/check.sh
+# Usage: [SAMPLE=dicecloud-export.json] CHROME=/path/to/chrome tools/check.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build/logs

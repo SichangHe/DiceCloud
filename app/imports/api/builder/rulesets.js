@@ -10,6 +10,8 @@ export const RULESETS = [
     baseNodeId: 'QHm2JLhrEywQ4EhDa',
     // Core Sourcebooks (2024)
     sourceNodeId: 'zrFjzGaHwaQnrxRjK',
+    // Share of all hit dice that a long rest gives back
+    hitDiceRegained: 1,
   }, {
     id: '2014',
     title: '2014 rules (5e)',
@@ -17,6 +19,7 @@ export const RULESETS = [
     baseNodeId: 'oTSfYuom8R54MvpBZ',
     // Bundle: All
     sourceNodeId: 'cAZhwQLtavsPARHxF',
+    hitDiceRegained: 0.5,
   },
 ];
 

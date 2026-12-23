@@ -11,6 +11,9 @@ import { fileURLToPath } from 'node:url';
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(path.join(repo, 'build/uitest/x.js'))('playwright-core');
 const [site, shots = path.join(repo, 'build/uitest/shots')] = process.argv.slice(2);
+const FIGHTER = path.join(repo, 'tools/fixtures/fighter.json');
+// Without a sample, the scenarios about full DiceCloud exports are skipped
+const SAMPLE = process.env.SAMPLE || FIGHTER;
 fs.mkdirSync(shots, { recursive: true });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -125,7 +128,7 @@ const scenarios = {
   },
   async 'open from a link, then play, on a phone'(page) {
     await page.setViewportSize({ width: 390, height: 844 });
-    fs.copyFileSync(process.env.SAMPLE, `${site}/sample.json`);
+    fs.copyFileSync(SAMPLE, `${site}/sample.json`);
     await page.goto(`${base}/open?url=${encodeURIComponent(`${base}/sample.json`)}`);
     await page.waitForURL(/\/character\//);
     await page.waitForTimeout(2500);
@@ -298,7 +301,56 @@ scenarios['two quick clicks keep one way to set scores'] = async page => {
   assert.equal(await page.locator('.score-table').count(), 1);
 };
 
-fs.copyFileSync(process.env.SAMPLE, `${site}/sample2.json`);
+// `fighter.json`: 2024 Human Soldier Fighter 1, 5 of 14 HP, no hit die or Inspiration left
+scenarios['a fighter rolls with bonuses, uses Second Wind and rests'] = async page => {
+  await open(page, 'fighter.json');
+  await page.locator('.hp-box .hp-value').first().waitFor();
+  await page.waitForTimeout(1500);
+  const row = name => page.locator('text=' + name).first().locator('xpath=ancestor::*[.//button][1]');
+  await row('Athletics').locator('button').first().click();
+  await page.getByText('Roll', { exact: true }).last().click();
+  await page.getByText(/\+\s?5/).last().waitFor();
+  await page.locator('.log-bubble', { hasText: 'Athletics' }).waitFor();
+  const resource = async name => (await row(name).innerText()).match(/(\d+)\s*\/\s*(\d+)/)?.slice(1).join('/');
+  const becomes = async (name, wanted) => {
+    for (let i = 0; i < 60 && await resource(name) !== wanted; i++) await page.waitForTimeout(100);
+    assert.equal(await resource(name), wanted, name);
+  };
+  await becomes('Second Wind Uses', '2/2');
+  const hp = async () => parseInt(await page.locator('.hp-box .hp-value').first().textContent());
+  assert.equal(await hp(), 5);
+  await page.getByRole('button', { name: 'Use', exact: true }).first().click();
+  await becomes('Second Wind Uses', '1/2');
+  assert.ok(await hp() > 5, 'Second Wind heals');
+  await page.locator('button', { hasText: /short rest/i }).first().click();
+  await becomes('Second Wind Uses', '2/2');
+  assert.equal(await resource('d10 Hit Dice'), '0/1');
+  await page.locator('button', { hasText: /long rest/i }).first().click();
+  await becomes('d10 Hit Dice', '1/1');
+  await becomes('Heroic Inspiration', '1/1');
+  assert.equal(await hp(), 14);
+  await page.screenshot({ path: `${shots}/fighter.png` });
+};
+
+scenarios['a 2024 background raises different abilities'] = async page => {
+  await create(page, 'Sol', '2024 rules');
+  await step(page, 'Background');
+  await choose(page, 'Background', 'Soldier');
+  await step(page, 'Abilities');
+  const bonus = page.locator('.choice-card', { hasText: /Background Ability Score/i }).first();
+  await bonus.locator('.choice-head button').click();
+  await bonus.getByRole('button', { name: 'Choose +2 Strength', exact: true }).click();
+  await bonus.locator('.v-chip', { hasText: '+2 Strength' }).waitFor();
+  assert.ok(await bonus.getByRole('button', { name: 'Choose +1 Strength', exact: true }).isDisabled());
+  assert.ok(await bonus.getByRole('button', { name: 'Choose +1 Dexterity', exact: true }).isEnabled());
+};
+
+fs.copyFileSync(SAMPLE, `${site}/sample2.json`);
+fs.copyFileSync(FIGHTER, `${site}/fighter.json`);
+if (!process.env.SAMPLE) {
+  delete scenarios['strange files and a second tab leave saved characters alone'];
+  delete scenarios['characters saved by the version before are kept'];
+}
 // Each scenario has its own storage, so they can run side by side
 const results = await Promise.all(Object.entries(scenarios).map(async ([name, scenario]) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });

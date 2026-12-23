@@ -12,6 +12,7 @@ a D&D 5e character app that runs entirely in the browser, forked from DiceCloud
 build & check
 - needs Meteor 2.16 in `~/.meteor`, Node >= 20; `cd app && meteor npm ci`
 - `SAMPLE=character.json CHROME=/path/to/chrome tools/check.sh`: build & run CLI and browser tests
+    - `SAMPLE`: a full DiceCloud export; without it 2 scenarios are skipped
     - browser tests need `npm i --prefix build/uitest playwright-core@1.52.0`
 - `tools/build-static.sh OUT [PATH_PREFIX]`: the site
 - `tools/build-cli.sh`: the CLI's engine

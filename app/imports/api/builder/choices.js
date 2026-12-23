@@ -132,6 +132,7 @@ export function listChoices(creatureId) {
   });
   const contexts = new Map();
   const choices = [];
+  const spellLimits = new Map(); // spell list id => choices that share its limit
   for (const prop of props) {
     const parent = contexts.get(prop.parentId) || {};
     const context = { ...parent };
@@ -165,9 +166,7 @@ export function listChoices(creatureId) {
       context.step = stepOf(prop, parent.step);
       if (prop.slotTags?.includes('base')) context.step = undefined;
       const fillers = childrenOf.get(prop._id) || [];
-      // Spells known have no quantity of their own, the spell list limits them
-      const max = prop.quantityExpected?.value
-        || (prop.slotType === 'spell' && parent.spellList?.maxPrepared?.value) || undefined;
+      const max = prop.quantityExpected?.value || undefined;
       const left = max === undefined ? undefined
         : max - fillers.reduce((sum, p) => sum + fillQuantity(p), 0);
       choices.push({
@@ -176,10 +175,33 @@ export function listChoices(creatureId) {
         status: left === undefined || (left > 0 && isOptional(prop, context)) ? 'optional'
           : left > 0 ? 'todo' : left < 0 ? 'over' : 'done',
       });
+      // Spells known have no quantity of their own, the spell list limits them
+      // together. A wizard's extra spells go in the spellbook, which has no limit.
+      if (max === undefined && prop.slotType === 'spell' && parent.spellList?.maxPrepared?.value
+        && !spellSlotsBeside(prop, childrenOf).some(hasSpellbookQuantity)) {
+        const { _id } = parent.spellList;
+        if (!spellLimits.has(_id)) spellLimits.set(_id, { max: parent.spellList.maxPrepared.value, choices: [] });
+        spellLimits.get(_id).choices.push(choices[choices.length - 1]);
+      }
+    }
+  }
+  for (const { max, choices: sharing } of spellLimits.values()) {
+    const left = max - sharing.reduce((sum, c) => sum + c.picks.length, 0);
+    for (const choice of sharing) {
+      choice.left = left;
+      choice.max = Math.max(0, choice.picks.length + left);
+      choice.status = left > 0 ? 'todo' : left < 0 ? 'over' : 'done';
     }
   }
   return choices;
 }
+
+const spellSlotsBeside = (slot, childrenOf) => (childrenOf.get(slot.parentId) || [])
+  .filter(p => p.type === 'propertySlot' && p.slotType === 'spell' && p._id !== slot._id);
+
+/** Spells copied into a spellbook, as opposed to cantrips */
+const hasSpellbookQuantity = slot => slot.quantityExpected?.value > 0
+  && !slot.slotTags?.some(tag => /cantrip/i.test(tag));
 
 function isOptional(slot, { step }) {
   return !!slot.ignored || !step || step === 'extras' || slot.slotTags?.includes('optionalFeature');
@@ -198,9 +220,13 @@ export function getChoice(creatureId, choiceId) {
 
 /**
  * A species raises different abilities, e.g. a 2014 Half-Elf's +1s cannot go to
- * the Charisma that already got +2. The libraries leave that to the player.
+ * the Charisma that already got +2. So does a 2024 background, whose +2 and +1
+ * are picks of one slot. The libraries leave that to the player.
  */
 function raisedAbilities(slot, props) {
+  if (/^background ability score/i.test(slot.name)) {
+    return new Set(props.filter(p => p.parentId === slot._id).map(p => p.name?.replace(/^\+\d+ /, '')));
+  }
   const isSpeciesBonus = p => p.slotTags?.some(tag => /^ASIplus\d$/.test(tag));
   if (!isSpeciesBonus(slot)) return new Set();
   const slotIds = new Set(props.filter(p => p.parentId === slot.parentId && isSpeciesBonus(p)).map(p => p._id));
@@ -219,8 +245,12 @@ export async function listOptions(creatureId, choice) {
   const variables = CreatureVariables.findOne({ _creatureId: creatureId }) || {};
   const props = propsOf(creatureId);
   const maxSpellLevel = spellLevelCap(slot, props);
+  // One spell list holds a spell once, whichever of its slots it came from
+  const besides = new Set(slot.slotType === 'spell' ? props.filter(p =>
+    p.type === 'propertySlot' && p.slotType === 'spell' && p.parentId === slot.parentId
+  ).map(p => p._id) : [slot._id]);
   const taken = new Set((slot.unique === 'uniqueInCreature'
-    ? props : props.filter(p => p.parentId === slot._id)
+    ? props : props.filter(p => besides.has(p.parentId))
   ).map(p => p.libraryNodeId));
   const raised = raisedAbilities(slot, props);
   const conditionCache = new Map();
@@ -250,7 +280,7 @@ export async function listOptions(creatureId, choice) {
     }
     return {
       id: node._id,
-      name: node.name || node.slotFillerName || node.type,
+      name: node.name || node.slotFillerName || node.cache?.node?.name?.replace(/^!+/, '') || node.type,
       level: node.level,
       node,
       blocked,

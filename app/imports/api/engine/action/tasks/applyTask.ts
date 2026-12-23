@@ -79,6 +79,15 @@ export default async function applyTask(
     result.scope[`#${prop.type}`] = { _propId: prop._id };
     action.results.push(result);
 
+    // Its library is not bundled, so the player has to apply it
+    if (prop.type === 'reference') {
+      const name = prop.cache?.node?.name;
+      if (name) result.appendLog({
+        name, value: 'Not automated here, apply it by hand', silenced: false,
+      }, task.targetIds);
+      return;
+    }
+
     // Apply the property
     if (!applyProperties[prop.type]) {
       result.appendLog({
