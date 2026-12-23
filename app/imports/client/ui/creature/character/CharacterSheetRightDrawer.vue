@@ -1,83 +1,111 @@
 <template lang="html">
-  <!-- The roll log is a draggable bubble that shows the latest result, and
-  expands into the full log -->
-  <v-card
-    v-show="drawer || !building"
-    class="log-bubble"
-    :class="{ expanded: drawer }"
-    :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
-    elevation="12"
-  >
-    <div
-      class="log-bubble-bar"
-      title="Drag to move, double click to expand or shrink"
-      @mousedown="startDrag"
-      @dblclick="drawer = !drawer"
+  <div>
+    <!-- The roll log is a draggable bubble that shows the latest result, and
+    expands into the full log -->
+    <v-card
+      v-show="drawer || !building"
+      ref="bubble"
+      class="log-bubble"
+      :class="{ expanded: drawer }"
+      :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
+      elevation="12"
     >
-      <v-icon
-        small
-        class="mr-1"
+      <div
+        class="log-bubble-bar"
+        title="Drag to move, double click to expand or shrink"
+        @mousedown="startDrag"
+        @dblclick="drawer = !drawer"
       >
-        mdi-dice-multiple
-      </v-icon>
-      Log
-      <v-spacer />
-      <v-btn
-        icon
-        x-small
-        :title="drawer ? 'Shrink the log' : 'Show the whole log'"
-        @mousedown.stop
-        @click="drawer = !drawer"
-      >
-        <v-icon small>
-          {{ drawer ? 'mdi-arrow-collapse' : 'mdi-arrow-expand' }}
-        </v-icon>
-      </v-btn>
-    </div>
-    <character-log
-      v-if="drawer"
-      class="log-bubble-content"
-      :creature-id="$route.params.id"
-    />
-    <div
-      v-else
-      :key="latest && latest._id"
-      class="log-latest"
-      :class="{ flash: !!latest }"
-      @click="drawer = true"
-    >
-      <template v-if="latest">
-        <div class="latest-title">
-          {{ latest.title }}
-        </div>
-        <div
-          v-for="(line, i) in latest.lines"
-          :key="i"
-          class="latest-line"
+        <v-icon
+          small
+          class="mr-1"
         >
-          <span class="latest-name">{{ line.name }}</span>
-          <span class="latest-total">{{ line.total }}</span>
-          <span
-            v-if="line.suffix"
-            class="latest-suffix"
-          >{{ line.suffix }}</span>
-        </div>
-      </template>
+          mdi-dice-multiple
+        </v-icon>
+        Log
+        <v-spacer />
+        <v-btn
+          icon
+          x-small
+          :title="animate ? 'Turn dice animations off' : 'Turn dice animations on'"
+          :aria-pressed="String(animate)"
+          @mousedown.stop
+          @click="toggleAnimation"
+        >
+          <v-icon small>
+            {{ animate ? 'mdi-dice-d20' : 'mdi-dice-d20-outline' }}
+          </v-icon>
+        </v-btn>
+        <v-btn
+          icon
+          x-small
+          :title="drawer ? 'Shrink the log' : 'Show the whole log'"
+          @mousedown.stop
+          @click="drawer = !drawer"
+        >
+          <v-icon small>
+            {{ drawer ? 'mdi-arrow-collapse' : 'mdi-arrow-expand' }}
+          </v-icon>
+        </v-btn>
+      </div>
+      <character-log
+        v-if="drawer"
+        class="log-bubble-content"
+        :creature-id="$route.params.id"
+      />
       <div
         v-else
-        class="latest-empty"
+        :key="latest && latest._id"
+        class="log-latest"
+        :class="{ flash: !!latest }"
+        @click="drawer = true"
       >
-        Rolls show up here
+        <div
+          v-if="rolling"
+          class="latest-empty"
+        >
+          Rolling…
+        </div>
+        <template v-else-if="latest">
+          <div class="latest-title">
+            {{ latest.title }}
+          </div>
+          <div
+            v-for="(line, i) in latest.lines"
+            :key="i"
+            class="latest-line"
+          >
+            <span class="latest-name">{{ line.name }}</span>
+            <span class="latest-total">{{ line.total }}</span>
+            <span
+              v-if="line.suffix"
+              class="latest-suffix"
+            >{{ line.suffix }}</span>
+          </div>
+        </template>
+        <div
+          v-else
+          class="latest-empty"
+        >
+          Rolls show up here
+        </div>
       </div>
-    </div>
-  </v-card>
+    </v-card>
+    <dice-tray
+      ref="tray"
+      @rolling="rolling = $event"
+    />
+  </div>
 </template>
 
 <script lang="js">
 import CharacterLog from '/imports/client/ui/log/CharacterLog.vue';
+import DiceTray from '/imports/client/ui/dice/DiceTray.vue';
+import diceInLog from '/imports/client/ui/dice/diceInLog';
 import CreatureLogs from '/imports/api/creature/log/CreatureLogs';
 
 const POS_KEY = 'dicecloud-log-bubble';
+const ANIMATE_KEY = 'dicecloud-dice-animation';
 
 // The final number of a log line, e.g. "1d20 [12] + 5\n**17**" or "7 psychic damage"
 function total(value) {
@@ -89,13 +117,19 @@ function total(value) {
 export default {
   components: {
     CharacterLog,
+    DiceTray,
   },
   data() {
-    let pos;
+    let pos, animate = true;
     try {
       pos = JSON.parse(localStorage.getItem(POS_KEY));
+      animate = localStorage.getItem(ANIMATE_KEY) !== 'off';
     } catch (e) { /* storage unavailable */ }
-    return { pos: pos || { x: window.innerWidth - 280, y: window.innerHeight - 140 } };
+    return {
+      pos: pos || { x: window.innerWidth - 280, y: window.innerHeight - 140 },
+      animate,
+      rolling: false,
+    };
   },
   computed: {
     // Nothing rolls while building, so keep out of the way
@@ -123,10 +157,16 @@ export default {
       // The spell or action, rather than how it was cast
       const title = content.find(c => c.name && !/^(Casting|Ritual casting)\b/.test(c.name))?.name
         || content.find(c => c.name)?.name || 'Log';
-      return { _id: log._id, title, lines };
+      return { _id: log._id, date: log.date, title, lines, dice: diceInLog(content) };
     },
   },
   watch: {
+    latest(now, before) {
+      if (!now || now._id === before?._id || !this.animate || document.hidden) return;
+      // Not the log of a character that was just opened, nor one left by an undo
+      if (Date.now() - now.date > 5000 || (before && now.date < before.date)) return;
+      if (now.dice.length) this.$refs.tray.throwDice(now.dice, now.lines);
+    },
     // Expanding makes it bigger, keep it all on screen
     drawer() {
       this.$nextTick(() => this.clamp());
@@ -141,12 +181,18 @@ export default {
     window.removeEventListener('resize', this.onResize);
   },
   methods: {
+    toggleAnimation() {
+      this.animate = !this.animate;
+      try {
+        localStorage.setItem(ANIMATE_KEY, this.animate ? 'on' : 'off');
+      } catch (e) { /* storage unavailable */ }
+    },
     clamp() {
-      const rect = this.$el?.getBoundingClientRect?.();
+      const rect = this.$refs.bubble?.$el.getBoundingClientRect?.();
       const width = rect?.width || (this.drawer ? 380 : 260);
       const height = rect?.height || 60;
       this.pos = {
-        x: Math.max(0, Math.min(window.innerWidth - width, this.pos.x)),
+        x: Math.max(0, Math.min(document.body.clientWidth - width, this.pos.x)),
         y: Math.max(0, Math.min(window.innerHeight - height, this.pos.y)),
       };
     },
