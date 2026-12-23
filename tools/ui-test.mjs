@@ -160,6 +160,9 @@ scenarios['play: damage, heal, rest'] = async page => {
   };
   await hp.locator('.hp-value').waitFor();
   await page.waitForTimeout(1500);
+  const rest = page.locator('button', { hasText: /long rest/i }).first();
+  await rest.click();
+  await page.waitForTimeout(1000);
   const full = await points();
   const change = async (amount, button) => {
     await hp.click();
@@ -171,7 +174,6 @@ scenarios['play: damage, heal, rest'] = async page => {
   await settles(full - 10);
   await change(3, 'Heal');
   await settles(full - 7);
-  const rest = page.locator('button', { hasText: /long rest/i }).first();
   await rest.click();
   await settles(full);
   await page.waitForTimeout(500);
@@ -308,6 +310,7 @@ scenarios['a fighter rolls with bonuses, uses Second Wind and rests'] = async pa
   await page.waitForTimeout(1500);
   const row = name => page.locator('text=' + name).first().locator('xpath=ancestor::*[.//button][1]');
   await row('Athletics').locator('button').first().click();
+  await page.locator('.action-dialog .v-select__selection', { hasText: 'Athletics' }).waitFor();
   await page.getByText('Roll', { exact: true }).last().click();
   await page.getByText(/\+\s?5/).last().waitFor();
   await page.locator('.log-bubble', { hasText: 'Athletics' }).waitFor();

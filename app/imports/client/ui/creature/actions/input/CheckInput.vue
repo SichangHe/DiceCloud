@@ -81,14 +81,16 @@ export default {
     }
   },
   data() {
+    // checks started from a skill or ability carry no property
+    const creatureId = this.value.prop?.root.id ?? this.value.targetIds?.[0];
     return {
       abilityOptions: createListOfProperties({
         attributeType: 'ability',
-        'root.id': this.value.prop.root.id,
+        'root.id': creatureId,
       }, true),
       skillOptions: createListOfProperties({
         type: 'skill',
-        'root.id': this.value.prop.root.id,
+        'root.id': creatureId,
       }, true),
     };
   },
