@@ -23,7 +23,12 @@ opening
 - link: character list, `open link`, or share `/open?url=LINK`
     - GitHub file pages work; other sites must allow cross-origin reads
 - same `id` already here: asks before replacing
+    - replaces properties and experiences, keeps the roll log
+- damaged file: refused, nothing changes
+- property ids another character uses: get new ones, so a copy never takes from the original
 
 browser storage: `savedDocs` in `app/imports/client/static/staticData.js`
 - localStorage, ~5 MB: full properties w/o computed fields, last 100 log entries each
+- 2 tabs: each takes over what the other saved; if both changed a document, the last to save wins
+- text saved before `savedFormat` 2: kept once in IndexedDB `dicecloud-static-old`, store `texts`
 - not compact, so a character opens before its libraries are loaded

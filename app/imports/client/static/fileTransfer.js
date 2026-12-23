@@ -45,15 +45,14 @@ async function openText(text) {
   } catch (e) {
     throw new Error('That is not a character file (it is not valid JSON).');
   }
-  if (data.users) {
+  if (data?.users) {
     if (Creatures.findOne() && !window.confirm('This is a backup. Replace every character in this browser with it?')) return [];
     replaceAllData(EJSON.fromJSONValue(data));
     return data.creatures?.map(c => c._id) || [];
   }
-  const id = data.id || data.creatures?.[0]?._id;
-  const existing = id && Creatures.findOne(id);
-  if (existing && !window.confirm(`${existing.name} is already in this browser. Replace it with this file? Changes made here since are lost.`)) return [id];
-  return importCharacterText(text);
+  return importCharacterText(text, existing => window.confirm(
+    `${existing.map(c => c.name).join(', ')} is already in this browser. Replace it with this file? Changes made here since are lost.`
+  ));
 }
 
 export async function openFile() {

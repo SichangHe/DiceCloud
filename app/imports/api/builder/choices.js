@@ -67,10 +67,36 @@ function fillQuantity(doc) {
   return Number.isFinite(doc.slotQuantityFilled) ? doc.slotQuantityFilled : 1;
 }
 
-function highestSpellSlotLevel(props) {
-  return Math.max(0, ...props.filter(p =>
+// Class levels per spell level, for classes that learn slower than one in 2
+const LEVELS_PER_SPELL_LEVEL = { paladin: 4, ranger: 4, artificer: 4, fighter: 6, rogue: 6 };
+
+/** Highest spell level a slot may take, undefined when the slot sets its own */
+function spellLevelCap(slot, props) {
+  // Mystic Arcanum gives a spell above the character's spell slots
+  if (slot.slotType !== 'spell' || slot.slotTags?.some(tag => /^spellLevel\d$/.test(tag))) return undefined;
+  const highestSlot = Math.max(0, ...props.filter(p =>
     p.type === 'attribute' && p.attributeType === 'spellSlot' && !p.inactive && p.total > 0
   ).map(p => p.spellSlotLevel?.value || 0));
+  const classes = props.filter(p => p.type === 'class' && !p.inactive);
+  if (classes.length < 2) return highestSlot;
+  // Classes share spell slots, but each learns spells as if it were the only one
+  const byId = new Map(props.map(p => [p._id, p]));
+  let owner = slot;
+  while (owner && owner.type !== 'class') owner = byId.get(owner.parentId);
+  if (!owner) return highestSlot;
+  const level = Math.max(0, ...props.filter(p => p.type === 'classLevel' && p.parentId === owner._id).map(p => p.level));
+  return Math.min(highestSlot, Math.ceil(level / (LEVELS_PER_SPELL_LEVEL[owner.name?.toLowerCase()] || 2)));
+}
+
+const lastEdit = new Map(); // creature id => promise of its latest edit
+
+/** Edits of a character run one after another: each reads what the one before computed */
+function oneAtATime(edit) {
+  return (creatureId, ...args) => {
+    const result = (lastEdit.get(creatureId) || Promise.resolve()).then(() => edit(creatureId, ...args));
+    lastEdit.set(creatureId, result.catch(() => {}));
+    return result;
+  };
 }
 
 function pickOf(prop) {
@@ -192,7 +218,7 @@ export async function listOptions(creatureId, choice) {
   const filter = getSlotFillFilter({ slot, libraryIds });
   const variables = CreatureVariables.findOne({ _creatureId: creatureId }) || {};
   const props = propsOf(creatureId);
-  const maxSpellLevel = slot.slotType === 'spell' ? highestSpellSlotLevel(props) : undefined;
+  const maxSpellLevel = spellLevelCap(slot, props);
   const taken = new Set((slot.unique === 'uniqueInCreature'
     ? props : props.filter(p => p.parentId === slot._id)
   ).map(p => p.libraryNodeId));
@@ -213,7 +239,7 @@ export async function listOptions(creatureId, choice) {
         unavailable = true;
       }
     }
-    if (!blocked && maxSpellLevel !== undefined && node.level > Math.max(maxSpellLevel, 0)) {
+    if (!blocked && maxSpellLevel !== undefined && node.level > maxSpellLevel) {
       blocked = `Needs level ${node.level} spell slots`;
       unavailable = true;
     }
@@ -261,7 +287,9 @@ export async function settle(creatureId) {
 }
 
 /** Pick an option. A choice that holds one pick swaps it, others refuse when full. */
-export async function pickOption(creatureId, choiceId, optionId) {
+export const pickOption = oneAtATime(pickNow);
+
+async function pickNow(creatureId, choiceId, optionId) {
   const choice = getChoice(creatureId, choiceId);
   if (choice.kind !== 'slot') {
     throw new Meteor.Error('not-a-pick', `${choice.name} does not take picks`);
@@ -277,7 +305,7 @@ export async function pickOption(creatureId, choiceId, optionId) {
   await settle(creatureId);
 }
 
-export async function removePick(creatureId, choiceId, pickId) {
+export const removePick = oneAtATime(async (creatureId, choiceId, pickId) => {
   const choice = getChoice(creatureId, choiceId);
   if (!choice.picks.some(pick => pick.id === pickId)) {
     throw new Meteor.Error('no-pick', `${choice.name} has no such pick`);
@@ -286,10 +314,10 @@ export async function removePick(creatureId, choiceId, pickId) {
   // Not `settle`, which could put the same pick back
   await rebuildCreatureNestedSets(creatureId);
   await computeCreature(creatureId);
-}
+});
 
 /** Set the level of a class by adding or removing its levels */
-export async function setClassLevel(creatureId, choiceId, level) {
+export const setClassLevel = oneAtATime(async (creatureId, choiceId, level) => {
   const choice = getChoice(creatureId, choiceId);
   if (choice.kind !== 'class') throw new Meteor.Error('not-a-class', `${choice.name} is not a class`);
   if (!Number.isInteger(level) || level < 1 || level > 20) {
@@ -323,10 +351,10 @@ export async function setClassLevel(creatureId, choiceId, level) {
     Creatures.update(creatureId, { $set: { 'denormalizedStats.milestoneLevels': total, dirty: true } });
   }
   await settle(creatureId);
-}
+});
 
 /** Set ability scores, `{ [row name or variable name]: number }`, within the choice's rules */
-export function setScores(creatureId, choiceId, scores) {
+export const setScores = oneAtATime((creatureId, choiceId, scores) => {
   const choice = getChoice(creatureId, choiceId);
   if (choice.kind !== 'scores') throw new Meteor.Error('not-scores', `${choice.name} has no scores`);
   const { values = [], min, max, tags } = choice.prop;
@@ -349,7 +377,7 @@ export function setScores(creatureId, choiceId, scores) {
     }
   }
   updateCreatureProperty.call({ _id: choiceId, path: ['values'], value: rows });
-}
+});
 
 export const SCORE_METHODS = [
   { id: 'standard', title: 'Standard array' },
@@ -369,7 +397,7 @@ export function scoreMethod(choice) {
 }
 
 /** Change how base scores are set. `array` takes the six numbers to assign. */
-export async function setScoreMethod(creatureId, method, array = STANDARD_ARRAY) {
+export const setScoreMethod = oneAtATime(async (creatureId, method, array = STANDARD_ARRAY) => {
   if (!SCORE_METHODS.some(m => m.id === method)) {
     throw new Meteor.Error('bad-method', `A method is one of ${SCORE_METHODS.map(m => m.id).join(', ')}`);
   }
@@ -386,7 +414,7 @@ export async function setScoreMethod(creatureId, method, array = STANDARD_ARRAY)
     const option = (await listOptions(creatureId, slot))
       .find(o => o.name === wantedName && !o.unavailable);
     if (!option) throw new Meteor.Error('no-method', `The libraries have no ${wantedName}`);
-    await pickOption(creatureId, slot.id, option.id);
+    await pickNow(creatureId, slot.id, option.id);
   }
   const pick = CreatureProperties.findOne({ parentId: slot.id, removed: { $ne: true } });
   const editor = CreatureProperties.findOne({
@@ -408,4 +436,4 @@ export async function setScoreMethod(creatureId, method, array = STANDARD_ARRAY)
     _id: editor._id, path: ['tags'], value: fixed ? [...tags, 'fixedAbilityArray'] : tags,
   });
   updateCreatureProperty.call({ _id: editor._id, path: ['values'], value: values });
-}
+});

@@ -10,7 +10,8 @@ import { EJSON } from 'meteor/ejson';
 import migrateApiCreature from '/imports/migrations/apiCreature/migrateApiCreature';
 import { rebuildNestedSets } from '/imports/api/parenting/parentingFunctions';
 import { LOCAL_USER_ID, setSubscribeHandler } from '/imports/client/static/staticMode';
-import { debounce } from 'lodash';
+import { debounce, isEqual } from 'lodash';
+import { Random } from 'meteor/random';
 import { ReactiveVar } from 'meteor/reactive-var';
 import Creatures from '/imports/api/creature/creatures/Creatures';
 import CreatureProperties from '/imports/api/creature/creatureProperties/CreatureProperties';
@@ -48,14 +49,24 @@ export const persistedCollections = {
 
 const STORAGE_PREFIX = 'dicecloud-static:';
 
-function readStore(key) {
+const seenText = {}; // storage key => what this tab last read or wrote
+
+function parseStore(text, key) {
   try {
-    const text = localStorage.getItem(STORAGE_PREFIX + key);
-    return text ? EJSON.parse(text) : [];
+    return text ? [EJSON.parse(text)].flat() : [];
   } catch (e) {
     console.error('Could not read saved ' + key, e);
     return [];
   }
+}
+
+function readStore(key) {
+  try {
+    seenText[key] = localStorage.getItem(STORAGE_PREFIX + key);
+  } catch (e) {
+    console.error('Could not read saved ' + key, e);
+  }
+  return parseStore(seenText[key], key);
 }
 
 const LOGS_KEPT = 100; // per character
@@ -80,16 +91,73 @@ function savedDocs(key, collection) {
   return collection.find({}).fetch();
 }
 
+/** Take over what other tabs saved, except for documents this tab changed too */
+function pullStore(key, collection) {
+  const text = localStorage.getItem(STORAGE_PREFIX + key);
+  // Nothing there: cleared or never kept, not a tab that removed every character
+  if (text === null || text === seenText[key]) return;
+  const byId = docs => new Map(docs.map(doc => [doc._id, doc]));
+  const base = byId(parseStore(seenText[key], key));
+  const theirs = byId(parseStore(text, key));
+  const ours = byId(EJSON.parse(EJSON.stringify(savedDocs(key, collection))));
+  seenText[key] = text;
+  const changedCreatureIds = new Set();
+  new Set([...base.keys(), ...theirs.keys()]).forEach(id => {
+    const doc = theirs.get(id);
+    if (isEqual(doc, base.get(id)) || isEqual(doc, ours.get(id)) || !isEqual(ours.get(id), base.get(id))) return;
+    const { computeVersion } = collection.findOne({ _id: id }) || {};
+    collection._collection.remove({ _id: id });
+    if (doc) insertRaw(collection, key === 'creatures' && computeVersion ? { ...doc, computeVersion } : doc);
+    if (key === 'creatureProperties') changedCreatureIds.add((doc || base.get(id)).root.id);
+  });
+  changedCreatureIds.forEach(creatureId => {
+    // One that is not open is computed when it is opened
+    const isOpen = CreatureVariables.findOne({ _creatureId: creatureId });
+    Creatures._collection.update({ _id: creatureId }, { $unset: { computeVersion: 1 } });
+    if (isOpen && Creatures.findOne(creatureId)) recompute(creatureId);
+  });
+}
+
+function recompute(creatureId) {
+  return Promise.resolve(rebuildCreatureNestedSets(creatureId))
+    .then(() => computeCreature(creatureId))
+    .catch(e => console.error(e));
+}
+
 function writeStore(key, collection) {
   try {
-    localStorage.setItem(STORAGE_PREFIX + key, EJSON.stringify(savedDocs(key, collection)));
+    pullStore(key, collection);
+    const text = EJSON.stringify(savedDocs(key, collection));
+    if (text === localStorage.getItem(STORAGE_PREFIX + key)) return;
+    localStorage.setItem(STORAGE_PREFIX + key, text);
+    seenText[key] = text;
   } catch (e) {
     console.error('Could not save ' + key, e);
     if (!writeStore.warned) {
       writeStore.warned = true;
-      alert('Saving to browser storage failed (storage may be full). Export your characters to keep them safe.');
+      alert('Saving to browser storage failed (storage may be full). Download your characters to keep them safe.');
     }
   }
+}
+
+/**
+ * Before this version first saves, keep the text the previous one saved. It
+ * held removed properties and computed fields too. See docs/character-format.md.
+ */
+function keepOldStorage() {
+  const marker = STORAGE_PREFIX + 'savedFormat';
+  if (!window.indexedDB || localStorage.getItem(marker)) return;
+  const old = Object.keys(persistedCollections)
+    .map(key => [key, localStorage.getItem(STORAGE_PREFIX + key)]).filter(([, text]) => text);
+  const done = () => localStorage.setItem(marker, '2');
+  if (!old.length) return done();
+  const request = indexedDB.open('dicecloud-static-old', 1);
+  request.onupgradeneeded = () => request.result.createObjectStore('texts');
+  request.onsuccess = () => {
+    const transaction = request.result.transaction('texts', 'readwrite');
+    old.forEach(([key, text]) => transaction.objectStore('texts').put(text, key));
+    transaction.oncomplete = done;
+  };
 }
 
 function insertRaw(collection, doc) {
@@ -97,13 +165,44 @@ function insertRaw(collection, doc) {
   collection._collection.insert(doc);
 }
 
-export function replaceAllData(data) {
-  for (const key in persistedCollections) {
-    if (!data[key]) continue;
-    persistedCollections[key]._collection.remove({});
-    data[key].forEach(doc => insertRaw(persistedCollections[key], doc));
+const isId = id => typeof id === 'string' && id.length > 0;
+
+/** The documents of an opened file. An id that is an object would act as a query. */
+function checkedDocs(data, key) {
+  const docs = data[key] ?? [];
+  if (!Array.isArray(docs) || docs.some(doc => !isId(doc?._id))) {
+    throw new Meteor.Error('bad-file', `That file is damaged: its ${key} are not a list with ids`);
   }
-  ensureLocalUser();
+  if (new Set(docs.map(doc => doc._id)).size !== docs.length) {
+    throw new Meteor.Error('bad-file', `That file is damaged: its ${key} repeat an id`);
+  }
+  return docs;
+}
+
+/** Run `change`, putting everything back if it fails halfway */
+function allOrNothing(change) {
+  const before = Object.values(persistedCollections).map(collection => [collection, collection.find({}).fetch()]);
+  try {
+    return change();
+  } catch (e) {
+    before.forEach(([collection, docs]) => {
+      collection._collection.remove({});
+      docs.forEach(doc => insertRaw(collection, doc));
+    });
+    throw e;
+  }
+}
+
+export function replaceAllData(data) {
+  const keys = Object.keys(persistedCollections).filter(key => data[key]);
+  keys.forEach(key => checkedDocs(data, key));
+  allOrNothing(() => {
+    keys.forEach(key => {
+      persistedCollections[key]._collection.remove({});
+      data[key].forEach(doc => insertRaw(persistedCollections[key], doc));
+    });
+    ensureLocalUser();
+  });
 }
 
 export function exportAllData() {
@@ -127,35 +226,62 @@ export function exportCreature(creatureId) {
   };
 }
 
-/** Import creatures, replacing any with the same id */
-export function importCreatures(data) {
-  if (!data?.creatures?.length) throw new Error('No characters found in that file');
+/** Give documents whose id another character already uses a new id, with everything that points at them */
+function avoidTakenIds(docs, collection, ownerIdOf, creatureIds) {
+  const renamed = new Map();
+  docs.forEach(doc => {
+    const saved = collection.findOne({ _id: doc._id });
+    if (saved && !creatureIds.includes(ownerIdOf(saved))) renamed.set(doc._id, Random.id());
+  });
+  if (!renamed.size) return docs;
+  const rename = (value, key) => {
+    if (typeof value === 'string') {
+      return key !== 'libraryNodeId' && /^_?ids?$|Ids?$|^removedWith$/.test(key) && renamed.get(value) || value;
+    }
+    if (Array.isArray(value)) return value.map(item => rename(item, key));
+    if (!value || typeof value !== 'object' || value instanceof Date) return value;
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, rename(v, k)]));
+  };
+  return docs.map(doc => rename(doc));
+}
+
+/**
+ * Import creatures, replacing any with the same id if `mayReplace(creatures)`
+ * agrees. Resolves to their ids. Logs of a replaced creature stay: they are
+ * what happened in this browser.
+ */
+export function importCreatures(data, mayReplace = () => true) {
+  const creatures = checkedDocs(data, 'creatures');
+  if (!creatures.length) throw new Meteor.Error('bad-file', 'No characters found in that file');
+  const ids = creatures.map(creature => creature._id);
+  checkedDocs(data, 'creatureProperties');
   // dicecloud.com still exports the older tree format, convert it
   const oldTree = data.creatureProperties?.some(prop => prop.ancestors && !prop.root);
   if (oldTree) migrateApiCreature(data);
-  // DiceCloud's own API export has the same shape, but no owner
-  for (const creature of data.creatures) {
-    creature.owner = LOCAL_USER_ID;
-    creature.readers = [];
-    creature.writers = [];
-    creature.dirty = true;
-    delete creature.computeVersion;
-    const id = creature._id;
-    Creatures._collection.remove(id);
-    CreatureProperties._collection.remove({ 'root.id': id });
-    CreatureVariables._collection.remove({ _creatureId: id });
-    insertRaw(Creatures, creature);
+  let properties = checkedDocs(data, 'creatureProperties');
+  let experiences = checkedDocs(data, 'experiences');
+  if (properties.some(prop => !ids.includes(prop.root?.id) || (prop.parentId && !isId(prop.parentId)))
+    || experiences.some(experience => !ids.includes(experience.creatureId))) {
+    throw new Meteor.Error('bad-file', 'That file is damaged: parts of it belong to a character that is not in it');
   }
-  data.creatureProperties?.forEach(doc => {
-    CreatureProperties._collection.remove(doc._id);
-    insertRaw(CreatureProperties, doc);
+  const existing = Creatures.find({ _id: { $in: ids } }).fetch();
+  if (existing.length && !mayReplace(existing)) return ids;
+  properties = avoidTakenIds(properties, CreatureProperties, prop => prop.root.id, ids);
+  experiences = avoidTakenIds(experiences, Experiences, experience => experience.creatureId, ids);
+  allOrNothing(() => {
+    CreatureProperties._collection.remove({ 'root.id': { $in: ids } });
+    CreatureVariables._collection.remove({ _creatureId: { $in: ids } });
+    Experiences._collection.remove({ creatureId: { $in: ids } });
+    creatures.forEach(({ computeVersion, ...creature }) => {
+      Creatures._collection.remove({ _id: creature._id });
+      // DiceCloud's own API export has the same shape, but no owner
+      insertRaw(Creatures, { ...creature, owner: LOCAL_USER_ID, readers: [], writers: [], dirty: true });
+    });
+    properties.forEach(doc => insertRaw(CreatureProperties, doc));
+    experiences.forEach(doc => insertRaw(Experiences, doc));
+    if (oldTree) ids.forEach(id => rebuildNestedSets(CreatureProperties, id));
   });
-  if (oldTree) data.creatures.forEach(creature => rebuildNestedSets(CreatureProperties, creature._id));
-  data.experiences?.forEach(doc => {
-    Experiences._collection.remove(doc._id);
-    insertRaw(Experiences, doc);
-  });
-  return data.creatures.map(c => c._id);
+  return ids;
 }
 
 function ensureLocalUser() {
@@ -215,6 +341,7 @@ export const libraryStatus = new ReactiveVar('ready');
 const libraryBase = () => `${__meteor_runtime_config__.ROOT_URL_PATH_PREFIX || ''}/libraries`;
 const libraryFiles = new Map(); // file name => promise of it being loaded
 let libraryIndex;
+let nLibraryLoads = 0;
 
 async function fetchJson(url) {
   const response = await fetch(url);
@@ -257,7 +384,9 @@ async function loadLibraryFile(file) {
 export async function loadLibraryFiles(libraryIds) {
   const { files } = await getLibraryIndex();
   const wanted = libraryIds.map(id => `${id}.json`).filter(file => files.includes(file));
-  if (wanted.some(file => !libraryFiles.has(file))) libraryStatus.set('loading');
+  nLibraryLoads += 1;
+  libraryStatus.set('loading');
+  let status = 'ready';
   try {
     await Promise.all(wanted.map(file => {
       if (!libraryFiles.has(file)) {
@@ -267,10 +396,12 @@ export async function loadLibraryFiles(libraryIds) {
       }
       return libraryFiles.get(file);
     }));
-    libraryStatus.set('ready');
   } catch (e) {
-    libraryStatus.set('error');
+    status = 'error';
     throw e;
+  } finally {
+    nLibraryLoads -= 1;
+    if (!nLibraryLoads || status === 'error') libraryStatus.set(status);
   }
 }
 
@@ -283,6 +414,11 @@ export async function loadCollections(collectionIds) {
 }
 
 if (STATIC_MODE) {
+  try {
+    keepOldStorage();
+  } catch (e) {
+    console.error('Could not keep the old storage', e);
+  }
   // Restore saved data
   for (const key in persistedCollections) {
     readStore(key).forEach(doc => insertRaw(persistedCollections[key], doc));
@@ -290,13 +426,16 @@ if (STATIC_MODE) {
   ensureLocalUser();
 
   // Save on every change
-  for (const key in persistedCollections) {
-    const collection = persistedCollections[key];
+  const saves = Object.entries(persistedCollections).map(([key, collection]) => {
     const save = debounce(() => writeStore(key, collection), 500, { maxWait: 3000 });
     collection.find({}).observeChanges({ added: save, changed: save, removed: save });
-  }
-  window.addEventListener('beforeunload', () => {
-    for (const key in persistedCollections) writeStore(key, persistedCollections[key]);
+    return save;
+  });
+  // Only what is still waiting: another tab may have saved since
+  window.addEventListener('beforeunload', () => saves.forEach(save => save.flush()));
+  window.addEventListener('storage', event => {
+    const key = event.key?.replace(STORAGE_PREFIX, '');
+    if (persistedCollections[key]) pullStore(key, persistedCollections[key]);
   });
 
   // Libraries load when a character or page needs them, not at startup
@@ -317,9 +456,7 @@ if (STATIC_MODE) {
       if (opened) loadCollections(opened.allowedLibraryCollections).catch(report);
       const creature = Creatures.findOne(creatureId, { fields: { computeVersion: 1 } });
       if (creature && creature.computeVersion !== VERSION) {
-        Promise.resolve(rebuildCreatureNestedSets(creatureId))
-          .then(() => computeCreature(creatureId))
-          .catch(e => console.error(e));
+        recompute(creatureId);
       }
     }
   });

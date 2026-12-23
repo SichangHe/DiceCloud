@@ -20,13 +20,16 @@ export const RULESETS = [
   },
 ];
 
-/** Libraries a character may pick from: its own selection, or everything loaded */
+/** Libraries a character may pick from: its own selection, or everything loaded when none of it is bundled */
 export function characterLibraryIds(creature) {
   const allowed = new Set(creature?.allowedLibraries || []);
-  LibraryCollections.find({
+  const bundled = LibraryCollections.find({
     _id: { $in: creature?.allowedLibraryCollections || [] },
-  }).forEach(collection => collection.libraries.forEach(id => allowed.add(id)));
+  }).fetch();
+  bundled.forEach(collection => collection.libraries.forEach(id => allowed.add(id)));
   const loaded = Libraries.find({}, { fields: { _id: 1 } }).map(lib => lib._id);
   const usable = loaded.filter(id => allowed.has(id));
+  // Still loading: never offer another ruleset's entries meanwhile
+  if (!usable.length && bundled.length) return [...allowed];
   return usable.length ? usable : loaded;
 }

@@ -205,6 +205,7 @@ import SharedIcon from '/imports/client/ui/components/SharedIcon.vue';
 import getCreatureUrlName from '/imports/api/creature/creatures/getCreatureUrlName';
 import STATIC_MODE from '/imports/constants/STATIC_MODE';
 import { downloadCreature } from '/imports/client/static/fileTransfer';
+import { snackbar } from '/imports/client/ui/components/snackbars/SnackbarQueue';
 
 export default {
   components: {
@@ -257,7 +258,10 @@ export default {
   },
   methods: {
     exportJson() {
-      downloadCreature(this.creature);
+      downloadCreature(this.creature).catch(e => {
+        console.error(e);
+        snackbar({ text: `Could not download: ${e.reason || e.message}` });
+      });
     },
     ...mapMutations([
       'toggleDrawer',

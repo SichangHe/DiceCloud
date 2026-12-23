@@ -98,6 +98,36 @@ test('a file survives being read and written again', async () => {
   assert.equal(fs.readFileSync(copy, 'utf8'), fs.readFileSync(file, 'utf8'));
 });
 
+test('spell levels follow the class, not only the spell slots', async () => {
+  const file = path.join(dir, 'warlock.json');
+  await ok('new', file, '--name', 'Pact');
+  await ok('pick', file, 'Starting Class', 'Warlock');
+  await ok('level', file, 'Warlock', '11');
+  const choices = JSON.parse(await ok('choices', file, '--json'));
+  const arcanum = choices.find(c => /Arcanum.*6/.test(c.name));
+  // Pact slots stop at level 5
+  const options = JSON.parse(await ok('options', file, arcanum.id, '--json'));
+  assert.ok(options.length > 0 && options.every(o => o.level === 6), 'a level 6 arcanum');
+  await ok('pick', file, arcanum.id, options[0].id);
+});
+
+test('a damaged file is refused', async () => {
+  const good = path.join(dir, 'good.json');
+  await ok('new', good, '--name', 'Good');
+  const character = JSON.parse(fs.readFileSync(good, 'utf8'));
+  const file = path.join(dir, 'damaged.json');
+  for (const [damaged, message] of [
+    [{ creatures: [{ _id: { _id: { $ne: '' } } }] }, /damaged/],
+    [{ creatures: {} }, /damaged/],
+    [{ creatures: [{ _id: 'a' }], creatureProperties: [{ _id: 'p', type: 'folder', root: { id: 'b' } }] }, /not in it/],
+    [{ ...character, id: { $ne: '' } }, /damaged/],
+    [{ ...character, sheet: [...character.sheet, character.sheet[0]] }, /repeat an id/],
+  ]) {
+    fs.writeFileSync(file, JSON.stringify(damaged));
+    await refused(message, file, 'show');
+  }
+});
+
 test('wrong usage is told apart from a refusal', async () => {
   assert.equal((await run('frobnicate', 'x')).status, 2);
   assert.equal((await run('new', path.join(dir, 'x.json'))).status, 2);

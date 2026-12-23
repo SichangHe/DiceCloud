@@ -30,12 +30,17 @@ export function exportCharacter(creatureId) {
 
 /** Like exportCharacter, but first loads the libraries that keep the file small */
 export async function exportLoadedCharacter(creatureId) {
-  await loadCollections(Creatures.findOne(creatureId).allowedLibraryCollections);
+  try {
+    await loadCollections(Creatures.findOne(creatureId).allowedLibraryCollections);
+  } catch (e) {
+    // Offline: the file is bigger, but complete
+    console.warn('Writing the file without its libraries', e);
+  }
   return exportCharacter(creatureId);
 }
 
-/** Import one character or DiceCloud export, resolves to the ids of the characters */
-export async function importCharacterText(text) {
+/** Import one character or DiceCloud export, resolves to the ids of the characters. For `mayReplace` see importCreatures. */
+export async function importCharacterText(text, mayReplace) {
   let data;
   try {
     data = JSON.parse(text);
@@ -44,15 +49,16 @@ export async function importCharacterText(text) {
   }
   if (!isCompact(data)) {
     const documents = EJSON.fromJSONValue(data);
-    const ids = importCreatures(documents);
-    await loadCollections(documents.creatures[0].allowedLibraryCollections);
+    const ids = importCreatures(documents, mayReplace);
+    await loadCollections(documents.creatures[0].allowedLibraryCollections)
+      .catch(e => console.error('Could not load libraries', e));
     return ids;
   }
   await Promise.all([
     loadLibraryFiles(data.libraries || []),
     loadCollections(data.allowedLibraryCollections),
   ]);
-  return importCreatures(decodeCharacter(data, getLibraryNode));
+  return importCreatures(decodeCharacter(data, getLibraryNode), mayReplace);
 }
 
 /** The numbers a player looks up most */

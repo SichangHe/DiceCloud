@@ -221,7 +221,7 @@ async function main() {
     const [choice] = choicesNow().filter(c => c.kind === 'scores');
     if (!choice) throw new UserError('Choose a method first, see dnd --help');
     if (words.length) {
-      engine.setScores(id, choice.id, Object.fromEntries(assignments(words).map(([k, v]) => [k, Number(v)])));
+      await engine.setScores(id, choice.id, Object.fromEntries(assignments(words).map(([k, v]) => [k, Number(v)])));
     }
   } else if (command === 'edit') {
     const fields = Object.fromEntries(assignments(words));

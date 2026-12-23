@@ -182,6 +182,122 @@ scenarios['play: damage, heal, rest'] = async page => {
   await settles(full);
 };
 
+const saved = (page, key) => page.evaluate(k => JSON.parse(localStorage.getItem(`dicecloud-static:${k}`) || '[]'), key);
+const open = async (page, file) => {
+  await page.goto(`${base}/open?url=${encodeURIComponent(`${base}/${file}`)}`);
+  await page.waitForURL(/\/character\//);
+};
+
+scenarios['strange files and a second tab leave saved characters alone'] = async page => {
+  await open(page, 'sample2.json');
+  await page.waitForTimeout(3500);
+  const [original] = await saved(page, 'creatures');
+  const nProps = (await saved(page, 'creatureProperties')).length;
+  const second = await page.context().newPage();
+  const asked = [];
+  second.on('dialog', dialog => { asked.push(dialog.message()); dialog.dismiss() });
+  const write = (name, data) => fs.writeFileSync(`${site}/${name}`, JSON.stringify(data));
+  const sample = JSON.parse(fs.readFileSync(process.env.SAMPLE, 'utf8'));
+  write('query.json', { id: 'harmless', creatures: [{ _id: { _id: { $ne: '' } } }] });
+  await second.goto(`${base}/open?url=${encodeURIComponent(`${base}/query.json`)}`);
+  await second.getByText(/That file is damaged/).waitFor();
+  // Same id hidden behind another one
+  write('hidden.json', { ...sample, id: 'other' });
+  await open(second, 'hidden.json');
+  assert.equal(asked.length, 1, 'replacing asks first');
+  // A copy under a new id must not take the original's properties
+  const text = JSON.stringify(sample);
+  const copy = JSON.parse(text.split(original._id).join('copyOfTheOriginal'));
+  copy.creatures[0].name = 'Copy';
+  write('copy.json', copy);
+  await open(second, 'copy.json');
+  await second.waitForTimeout(4000);
+  assert.equal(asked.length, 1);
+  // The first tab knows nothing of the copy unless told; closing it must not lose it
+  await page.goto(`${base}/character-list`);
+  await page.getByText('Copy').first().waitFor();
+  await page.reload();
+  await page.waitForTimeout(1500);
+  assert.deepEqual((await saved(page, 'creatures')).map(c => c.name).sort(), ['Copy', original.name].sort());
+  const props = await saved(page, 'creatureProperties');
+  assert.equal(props.filter(p => p.root.id === original._id).length, nProps);
+  assert.equal(props.filter(p => p.root.id === 'copyOfTheOriginal').length, nProps);
+};
+
+scenarios['dice roll across the screen and land on the result'] = async page => {
+  await open(page, 'sample2.json');
+  await page.locator('.hp-box').first().waitFor();
+  const tray = page.locator('.dice-tray');
+  await page.waitForTimeout(1500);
+  assert.equal(await tray.isVisible(), false, 'old rolls do not roll again');
+  await page.getByTitle('Show the whole log').click();
+  const input = page.locator('.log-bubble-content input');
+  const roll = async text => { await input.fill(text); await input.press('Enter') };
+  await roll('1d4 + 1d6 + 1d8 + 1d10 + 1d12 + 1d20 + 1d100');
+  await tray.waitFor();
+  assert.equal(await tray.getAttribute('data-landed'), 'false');
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `${shots}/dice-rolling.png` });
+  await page.locator('.dice-tray[data-landed=true]').waitFor();
+  const values = (await tray.getAttribute('data-dice')).split(' ').map(d => Number(d.split(':')[1]));
+  assert.equal(values.length, 7);
+  const total = Number(await tray.locator('strong').last().textContent());
+  assert.equal(values.reduce((a, b) => a + b), total);
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `${shots}/dice-landed.png` });
+  await tray.waitFor({ state: 'hidden' });
+  await page.getByTitle('Turn dice animations off').click();
+  await roll('1d20');
+  await page.waitForTimeout(600);
+  assert.equal(await tray.isVisible(), false);
+};
+
+scenarios['cleared storage does not empty an open page'] = async page => {
+  await open(page, 'sample2.json');
+  await page.waitForTimeout(3500);
+  const second = await page.context().newPage();
+  await second.goto(`${base}/character-list`);
+  await second.evaluate(() => localStorage.clear());
+  await page.waitForTimeout(500);
+  assert.ok(await page.locator('.hp-box').count(), 'the character is still open');
+};
+
+scenarios['characters saved by the version before are kept'] = async page => {
+  const sample = JSON.parse(fs.readFileSync(process.env.SAMPLE, 'utf8'));
+  sample.creatures[0].owner = 'localUser00000001';
+  // It saved whole documents
+  await page.route('**/empty', route => route.fulfill({ contentType: 'text/html', body: '' }));
+  await page.goto(`${base}/empty`);
+  await page.evaluate(data => {
+    localStorage.clear();
+    for (const key of ['creatures', 'creatureProperties', 'creatureVariables', 'experiences', 'creatureLogs']) {
+      localStorage.setItem(`dicecloud-static:${key}`, JSON.stringify([data[key] || []].flat()));
+    }
+  }, sample);
+  await page.goto(`${base}/character-list`);
+  await page.getByText(sample.creatures[0].name).first().click();
+  await page.locator('.hp-box').first().waitFor();
+  await page.waitForTimeout(3500);
+  assert.equal((await saved(page, 'creatureProperties')).length, sample.creatureProperties.filter(p => !p.removed).length);
+  const old = await page.evaluate(() => new Promise(resolve => {
+    indexedDB.open('dicecloud-static-old').onsuccess = event => {
+      event.target.result.transaction('texts').objectStore('texts').get('creatureProperties')
+        .onsuccess = found => resolve(JSON.parse(found.target.result).length);
+    };
+  }));
+  assert.equal(old, sample.creatureProperties.length);
+};
+
+scenarios['two quick clicks keep one way to set scores'] = async page => {
+  await create(page, 'Quick', '2024 rules');
+  await step(page, 'Abilities');
+  await page.evaluate(() => ['Point buy', 'Standard array'].forEach(text =>
+    [...document.querySelectorAll('.score-methods button')].find(b => b.textContent.trim() === text).click()));
+  await page.getByLabel('Strength base score').waitFor();
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('.score-table').count(), 1);
+};
+
 fs.copyFileSync(process.env.SAMPLE, `${site}/sample2.json`);
 // Each scenario has its own storage, so they can run side by side
 const results = await Promise.all(Object.entries(scenarios).map(async ([name, scenario]) => {
