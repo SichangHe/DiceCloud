@@ -265,7 +265,7 @@ function multiplierAppliesTo(damageProp, multiplierType) {
   }
 }
 
-async function dealDamage(
+export async function dealDamage(
   action: EngineAction, prop: any, result: TaskResult, userInput: InputProvider,
   targetId: string, damageType: string, amount: number
 ) {

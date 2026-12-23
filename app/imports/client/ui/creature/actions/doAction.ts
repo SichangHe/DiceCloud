@@ -113,6 +113,7 @@ function getErrorOnInputRequestProvider(actionId: string) {
     choose: throwInputRequestedError,
     advantage: throwInputRequestedError,
     check: throwInputRequestedError,
+    hitDie: throwInputRequestedError,
   }
   return errorOnInputRequest;
 }

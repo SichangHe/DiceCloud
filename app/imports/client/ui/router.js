@@ -1,5 +1,6 @@
 import { RouterFactory, nativeScrollBehavior } from 'meteor/akryum:vue-router2';
 import { acceptInviteToken } from '/imports/api/users/Invites';
+import STATIC_MODE from '/imports/constants/STATIC_MODE';
 import MAINTENANCE_MODE from '/imports/constants/MAINTENANCE_MODE';
 // Components
 const Home = () => import('/imports/client/ui/pages/Home.vue');
@@ -120,8 +121,22 @@ function verifyEmail(to, from, next) {
   });
 }
 
+// Pages about accounts, which need a server
+const SERVER_PATHS = new Set([
+  '/friends', '/sign-in', '/register', '/account', '/my-files', '/feedback', '/invite/:inviteToken',
+  '/verify-email/:token', '/invite-error', '/invite-success', '/email-verification-error',
+  '/email-verification-success', '/reset-password/:token?', '/patreon-level-too-low', '/icon-admin', '/admin',
+]);
+
+function withoutServerPages(routes) {
+  if (!STATIC_MODE) return routes;
+  return routes.map(({ path, name, component, components, meta, ...rest }) =>
+    SERVER_PATHS.has(path) ? { path, name, meta, component: NotImplemented }
+      : { path, name, component, components, meta, ...rest });
+}
+
 RouterFactory.configure(router => {
-  router.addRoutes([{
+  router.addRoutes(withoutServerPages([{
     path: '/',
     name: 'home',
     components: {
@@ -383,7 +398,7 @@ RouterFactory.configure(router => {
     name: 'maintenance',
     component: Maintenance,
   },
-  ]);
+  ]));
 });
 
 // Not found route has lowest priority

@@ -6,6 +6,9 @@ a D&D 5e character app that runs entirely in the browser, forked from DiceCloud
 - [character files](character-format.md): the compact format, opening and storing characters
 - dice: `app/imports/client/ui/dice/`, thrown when a new log entry holds dice; they land on what the engine rolled
     - off switch in the log's title bar; no motion when the system asks for reduced motion
+- play rules: `app/imports/api/engine/`
+    - short rest: asks which hit dice to roll while hurt, `applyResetTask.ts`
+    - thrown weapons & ammunition: no item chosen = the weapon itself, else the 1st stack with the tag, `linkTypeDependencies.js`
 - [cli](cli.md): editing characters without the browser
 - [resource usage](../resource_usage.md): cost of builds and tests
 

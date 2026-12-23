@@ -28,6 +28,9 @@ export default function getReplayChoicesInputProvider(actionId: string, decision
     check() {
       return Promise.resolve(decisionStack.pop());
     },
+    hitDie() {
+      return Promise.resolve(decisionStack.pop());
+    },
   }
   return replaySavedInput;
 }

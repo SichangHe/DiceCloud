@@ -36,7 +36,21 @@ function dependOnCalc({ dependencyGraph, prop, key }) {
   dependencyGraph.addLink(prop._id, `${prop._id}.${key}`, 'calculation');
 }
 
-function linkAction(dependencyGraph, prop, { propsById }) {
+/**
+ * The item to consume when none is chosen: the one the action belongs to, like
+ * a thrown dagger, else the first with the tag, preferring stacks with enough left
+ */
+function defaultItemConsumed(prop, itemConsumed, props) {
+  if (!itemConsumed.tag) return;
+  const needed = Number(itemConsumed.quantity?.calculation) || 1;
+  const rank = item => (item.quantity >= needed ? 2 : 0)
+    + (item.left < prop.left && item.right > prop.right ? 1 : 0);
+  return props
+    .filter(item => item.type === 'item' && !item.inactive && !item.removed && item.tags?.includes(itemConsumed.tag))
+    .sort((a, b) => rank(b) - rank(a) || a.left - b.left)[0];
+}
+
+function linkAction(dependencyGraph, prop, { propsById, props }) {
   if (prop.variableName) {
     dependencyGraph.addLink(prop.variableName, prop._id, 'eventDefinition');
   }
@@ -48,12 +62,11 @@ function linkAction(dependencyGraph, prop, { propsById }) {
   if (!prop.resources) return;
   // Link items consumed
   prop.resources.itemsConsumed.forEach((itemConsumed, index) => {
-    if (!itemConsumed.itemId) return;
-    const item = propsById[itemConsumed.itemId];
+    let item = propsById[itemConsumed.itemId];
     if (!item || item.inactive) {
-      // Unlink if the item doesn't exist or is inactive
-      itemConsumed.itemId = undefined;
-      return;
+      item = defaultItemConsumed(prop, itemConsumed, props);
+      itemConsumed.itemId = item?._id;
+      if (!item) return;
     }
     // none of these dependencies are computed, we can use them immediately
     itemConsumed.available = item.quantity;

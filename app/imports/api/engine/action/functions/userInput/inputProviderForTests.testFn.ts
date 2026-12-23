@@ -42,6 +42,12 @@ const inputProviderForTests: InputProvider = {
   async check(suggestedParams) {
     return suggestedParams;
   },
+  /**
+   * For testing, always roll the biggest hit die that is left
+   */
+  async hitDie({ dice }) {
+    return dice[0]._id;
+  },
 }
 
 export const critInputProvider: InputProvider = {

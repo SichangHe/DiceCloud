@@ -362,6 +362,11 @@ export default {
   .overview-tab .overview-body {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* One column: attacks before the long lists of saves and skills */
+  .overview-tab .overview-main {
+    order: -1;
+  }
 }
 
 .overview-side,

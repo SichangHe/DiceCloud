@@ -28,6 +28,13 @@ export default async function () {
   assert.equal(itemConsumed.itemIcon?.name, 'itemIcon');
   assert.equal(itemConsumed.itemColor, '#fff');
 
+  // Without a chosen item, an action uses the item it belongs to, else a stack with enough left
+  const consumed = (id: string) =>
+    (computation.propsById[id] as CreaturePropertyTypes['action']).resources.itemsConsumed[0].itemId;
+  assert.equal(consumed('throwId'), 'ownDaggerId');
+  assert.equal(consumed('stabId'), 'fullDaggersId');
+  assert.isUndefined(consumed('noAmmoId'));
+
   const attConsumed = prop.resources.attributesConsumed[0];
   assert.exists(attConsumed);
   assert.equal(attConsumed.quantity?.value, 4);
@@ -130,4 +137,19 @@ const testProperties: ForestProp[] = [
     left: 13,
     right: 14,
   },
+  { _id: 'emptyDaggersId', type: 'item', name: 'Dagger', tags: ['dagger'], quantity: 0, left: 15, right: 16 },
+  { _id: 'fullDaggersId', type: 'item', name: 'Dagger', tags: ['dagger'], quantity: 5, left: 17, right: 18 },
+  { _id: 'ownDaggerId', type: 'item', name: 'Dagger', tags: ['dagger'], quantity: 1, left: 19, right: 22 },
+  { ...consumer('throwId', 'dagger'), parentId: 'ownDaggerId', left: 20, right: 21 },
+  { ...consumer('stabId', 'dagger'), left: 23, right: 24 },
+  { ...consumer('noAmmoId', 'bolt'), left: 25, right: 26 },
 ];
+
+function consumer(_id: string, tag: string) {
+  return {
+    _id, type: 'action' as const, resources: {
+      itemsConsumed: [{ _id: `${_id}Item`, tag, quantity: { calculation: '1' } }],
+      attributesConsumed: [], conditions: [],
+    },
+  };
+}

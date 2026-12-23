@@ -135,6 +135,8 @@ const scenarios = {
     await page.screenshot({ path: `${shots}/phone-play.png` });
     const { width } = await page.locator('.overview-main').first().boundingBox();
     assert.ok(width > 300, `actions are only ${width}px wide on a phone`);
+    const top = async part => (await page.locator(part).first().boundingBox()).y;
+    assert.ok(await top('.overview-main') < await top('.overview-side'), 'attacks come before saves and skills');
     await page.locator('.v-bottom-navigation button', { hasText: 'Build' }).click();
     await page.locator('.build-steps').waitFor();
     await page.waitForTimeout(1000);
@@ -333,6 +335,72 @@ scenarios['a fighter rolls with bonuses, uses Second Wind and rests'] = async pa
   await becomes('Heroic Inspiration', '1/1');
   assert.equal(await hp(), 14);
   await page.screenshot({ path: `${shots}/fighter.png` });
+};
+
+scenarios['a short rest spends hit dice to heal'] = async page => {
+  await open(page, 'fighter.json');
+  const hp = page.locator('.hp-box').first();
+  const points = async () => parseInt(await hp.locator('.hp-value').textContent());
+  const dice = page.locator('.resource-row', { hasText: 'd10 Hit Dice' }).first().locator('.resource-value');
+  const rest = name => page.locator('button', { hasText: name }).first().click();
+  await hp.waitFor();
+  await page.waitForTimeout(1500);
+  // No hit dice left: no question
+  await rest(/short rest/i);
+  await page.waitForTimeout(1000);
+  assert.equal(await page.locator('.hit-die-input').count(), 0);
+  await rest(/long rest/i);
+  await dice.filter({ hasText: '1/1' }).waitFor();
+  await hp.click();
+  const menu = page.locator('.menuable__content__active .hp-menu');
+  await menu.locator('input').fill('12');
+  await menu.getByRole('button', { name: 'Damage' }).click();
+  await page.locator('.hp-box .hp-value', { hasText: /^\s*2\b/ }).first().waitFor();
+  await rest(/short rest/i);
+  await page.getByText('2 of 14 hit points').waitFor();
+  await page.screenshot({ path: `${shots}/hit-dice.png` });
+  await page.locator('[data-id=finish-rest]').click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.waitForTimeout(800);
+  assert.equal(await points(), 2, 'no die, no healing');
+  await rest(/short rest/i);
+  await page.locator('[data-id=roll-hit-die-d10]').click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await dice.filter({ hasText: '0/1' }).waitFor();
+  assert.ok(await points() > 2, 'the die heals');
+  assert.equal(await page.locator('.v-btn--loading').count(), 0);
+};
+
+scenarios['a javelin can be thrown without choosing it first'] = async page => {
+  const fighter = JSON.parse(fs.readFileSync(FIGHTER, 'utf8'));
+  const equip = nodes => nodes.forEach(node => {
+    if (node.name === 'Javelin' && node.children?.length) node.set = { ...node.set, equipped: true };
+    equip(node.children || []);
+  });
+  equip(fighter.sheet);
+  fs.writeFileSync(`${site}/javelin.json`, JSON.stringify(fighter));
+  await open(page, 'javelin.json');
+  const row = page.locator('.action-row', { has: page.getByText('Javelin (Throwing)', { exact: true }) }).first();
+  await row.waitFor();
+  await page.waitForTimeout(3500);
+  const left = async () => (await saved(page, 'creatureProperties')).find(p => p.type === 'item' && p.name === 'Javelin').quantity;
+  const before = await left();
+  await row.locator('button').first().click();
+  await page.getByText('Roll', { exact: true }).last().click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.locator('.log-bubble', { hasText: 'Javelin' }).waitFor();
+  await page.waitForTimeout(4000);
+  assert.equal(await left(), before - 1);
+};
+
+scenarios['pages about accounts say they are not available'] = async page => {
+  for (const place of ['account', 'sign-in', 'register', 'verify-email/x']) {
+    await page.goto(`${base}/${place}`);
+    await page.getByText(/not available in this version/).waitFor();
+  }
+  await page.goto(`${base}/about`);
+  await page.waitForTimeout(500);
+  assert.equal(await page.getByText(/not available in this version/).count(), 0);
 };
 
 scenarios['a 2024 background raises different abilities'] = async page => {

@@ -35,6 +35,17 @@ type InputProvider = {
    * Get the details of a check or save
    */
   check(suggestedParams: CheckParams): Promise<CheckParams>;
+  /**
+   * Choose the next hit die to roll on a short rest
+   * @returns the _id of the hit die property, or '' to spend no more
+   */
+  hitDie(params: HitDieParams): Promise<string>;
+}
+
+export type HitDieParams = {
+  health: number;
+  total: number;
+  dice: { _id: string, size: string, left: number, bonus: number }[];
 }
 
 export type Advantage = 0 | 1 | -1;

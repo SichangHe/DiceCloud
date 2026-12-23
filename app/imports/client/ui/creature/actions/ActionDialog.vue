@@ -44,6 +44,7 @@ import getDeterministicDiceRoller from '/imports/api/engine/action/functions/use
 import AdvantageInput from '/imports/client/ui/creature/actions/input/AdvantageInput.vue';
 import CheckInput from '/imports/client/ui/creature/actions/input/CheckInput.vue';
 import ChoiceInput from '/imports/client/ui/creature/actions/input/ChoiceInput.vue';
+import HitDieInput from '/imports/client/ui/creature/actions/input/HitDieInput.vue';
 import DialogBase from '/imports/client/ui/dialogStack/DialogBase.vue';
 import EngineActions from '/imports/api/engine/action/EngineActions';
 import LogContent from '/imports/client/ui/log/LogContent.vue';
@@ -59,6 +60,7 @@ export default {
     AdvantageInput,
     CheckInput,
     ChoiceInput,
+    HitDieInput,
     DialogBase,
     LogContent,
     //RollInput,
@@ -222,6 +224,12 @@ export default {
     async check(suggestedParams) {
       this.userInput = suggestedParams;
       this.activeInput = 'check-input';
+      return this.promiseInput();
+    },
+    async hitDie(params) {
+      this.userInput = '';
+      this.activeInputParams = params;
+      this.activeInput = 'hit-die-input';
       return this.promiseInput();
     },
     async castSpell(suggestedParams) {

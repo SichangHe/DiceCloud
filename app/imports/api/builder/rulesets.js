@@ -12,6 +12,8 @@ export const RULESETS = [
     sourceNodeId: 'zrFjzGaHwaQnrxRjK',
     // Share of all hit dice that a long rest gives back
     hitDiceRegained: 1,
+    // Least a hit die heals, whatever the Constitution
+    hitDieMinimum: 1,
   }, {
     id: '2014',
     title: '2014 rules (5e)',
@@ -20,6 +22,7 @@ export const RULESETS = [
     // Bundle: All
     sourceNodeId: 'cAZhwQLtavsPARHxF',
     hitDiceRegained: 0.5,
+    hitDieMinimum: 0,
   },
 ];
 
