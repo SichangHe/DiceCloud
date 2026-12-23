@@ -25,4 +25,11 @@ node "$REPO/tools/write-static-site.mjs" "$WORK/build/bundle/programs/web.browse
 mkdir -p "$OUT/libraries"
 cp "$REPO"/libraries/*.json "$OUT/libraries/"
 touch "$OUT/.nojekyll"
+# The CLI downloads its engine from the site
+if [ -z "${DEBUG:-}" ]; then
+  "$REPO/tools/build-cli.sh"
+  mkdir -p "$OUT/cli/dist"
+  cp "$REPO/cli/dnd.mjs" "$OUT/cli/"
+  cp "$REPO/cli/dist/engine.js" "$OUT/cli/dist/"
+fi
 echo "Static site written to $OUT"

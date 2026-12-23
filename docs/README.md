@@ -15,4 +15,4 @@ build & check
     - browser tests need `npm i --prefix build/uitest playwright-core@1.52.0`
 - `tools/build-static.sh OUT [PATH_PREFIX]`: the site
 - `tools/build-cli.sh`: the CLI's engine
-- pushing `fork` tests the CLI & deploys the site through GitHub Actions
+- pushing `fork` deploys the site and the CLI's engine through GitHub Actions; no tests run there, so run `tools/check.sh` first
