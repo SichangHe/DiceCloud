@@ -59,7 +59,8 @@ export async function startCharacterStore({ legacy, snapshot, replace, observe }
   // Copy before waiting. An older tab may start its first save even in the
   // gap between the end of the check and the database upgrade callback.
   let initial;
-  if (!(await indexedDB.databases?.())?.some(db => db.name === database)) {
+  // WebKit lists an aborted first migration as version 0.
+  if (!(await indexedDB.databases?.())?.some(db => db.name === database && db.version > 0)) {
     initial = legacy();
     await new Promise(resolve => setTimeout(resolve, 3000));
     if (legacyChanged) {

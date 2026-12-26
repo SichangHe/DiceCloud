@@ -386,9 +386,13 @@ export function storageTests({ site, base, open, FIGHTER }) {
       }
       if (mode === 'interrupted backup') {
         assert.match(alerts.join(' '), /not be saved/i);
+        const warnings = alerts.length;
         await character(page, 'Other').waitFor();
         await page.reload();
         await character(page, 'Other').waitFor();
+        assert.equal(alerts.length, warnings, 'Migration should succeed on retry');
+        assert.ok(await page.evaluate(async () => (await indexedDB.databases())
+          .some(db => db.name === 'dicecloud-characters' && db.version === 1)));
       }
       await page.waitForTimeout(3500);
       assert.equal((await saved(page, 'creatureProperties')).length, backup.creatureProperties.length);
