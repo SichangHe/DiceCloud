@@ -439,6 +439,8 @@ async function run([name, scenario]) {
   let failure;
   try {
     await scenario(page);
+    assert.ok(!problems.some(message => /User not found|tier\.characterSlots/.test(message)),
+      'The character list tried to look up an unavailable account');
   } catch (error) {
     failure = error;
     await page.screenshot({ path: `${shots}/failed-${name.replace(/\W+/g, '-')}.png` }).catch(() => {});

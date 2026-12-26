@@ -1,6 +1,7 @@
 import { findLast } from 'lodash';
 import getEntitledCents from '/imports/api/users/patreon/getEntitledCents';
 import Invites from '/imports/api/users/Invites';
+import STATIC_MODE from '/imports/constants/STATIC_MODE';
 const patreonDisabled = !!Meteor.settings?.public?.disablePatreon;
 
 const TIERS = Object.freeze([
@@ -95,6 +96,8 @@ export function getTierByEntitledCents(entitledCents = 0) {
 }
 
 export function getUserTier(user) {
+  // A backup restore briefly removes the static site's local user.
+  if (STATIC_MODE && patreonDisabled) return PATREON_DISABLED_TIER;
   if (!user) throw 'user must be provided';
   if (typeof user === 'string') {
     user = Meteor.users.findOne(user, {
