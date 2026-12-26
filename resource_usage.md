@@ -11,3 +11,11 @@ checked Dec 23 2026, on top of commit 176eb715
     - keep ~1 GB in `build/` (git-ignored), so later builds rewrite only what changed
 - `tools/check.sh`: ~2-4 min, both builds + tests side by side; children end with it
 - `meteor test`: ~1 min; starts its own MongoDB, stops it at the end
+
+Oak, Dec 26 2026, e01d83f0, cold debug builds in tmpfs
+
+- Separate `heavy-run 5 3` jobs, with the Meteor toolchain unpacked beforehand
+    - CLI build and 1 test used 191 CPU seconds and peaked at 4.4 GB
+    - site build including cleanup of the CLI work directory used 118 CPU seconds and peaked at 3.5 GB
+    - unpacking Meteor and building in the same 5 GB job hit the memory limit
+- Browser checks read the local build and libraries and write temporary profiles, screenshots and character files. Run the 2 old-file scenarios separately if Chromium exits during the full suite.
