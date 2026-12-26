@@ -20,14 +20,15 @@ function record(id, text) {
   ] };
 }
 
-function open(legacy) {
+function open(initial) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(database, 1);
     request.onupgradeneeded = () => {
+      if (!initial) return request.transaction.abort(); // Cleared since the check.
       const records = request.result.createObjectStore(store, { keyPath: 'version' });
       records.createIndex('character', 'id', { unique: true });
       records.createIndex('owners', 'ids', { unique: true, multiEntry: true });
-      for (const [id, text] of legacy()) records.add(record(id, text));
+      for (const [id, text] of initial) records.add(record(id, text));
     };
     request.onerror = () => reject(request.error);
     request.onsuccess = () => resolve(request.result);
@@ -55,8 +56,11 @@ export async function startCharacterStore({ legacy, snapshot, replace, observe }
     alert('An older tab changed its own saves. Download any edits from that tab and open the file here to keep them.');
   }
   window.addEventListener('storage', legacyWrite);
-  if (localStorage.getItem('dicecloud-static:creatures') &&
-      !(await indexedDB.databases?.())?.some(db => db.name === database)) {
+  // Copy before waiting. An older tab may start its first save even in the
+  // gap between the end of the check and the database upgrade callback.
+  let initial;
+  if (!(await indexedDB.databases?.())?.some(db => db.name === database)) {
+    initial = legacy();
     await new Promise(resolve => setTimeout(resolve, 3000));
     if (legacyChanged) {
       alert('An older tab is saving. Finish saving there, close it and reload here. This preview may be incomplete and changes will not be saved.');
@@ -65,7 +69,7 @@ export async function startCharacterStore({ legacy, snapshot, replace, observe }
     }
   }
   checking = false;
-  const db = await open(legacy);
+  const db = await open(initial);
   const channel = new BroadcastChannel(database);
   db.onversionchange = event => {
     db.close();

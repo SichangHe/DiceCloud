@@ -253,6 +253,44 @@ export function storageTests({ site, base, open, FIGHTER }) {
     await wait(page);
     await check(page, 'Cliff');
   };
+  tests['first legacy save during startup'] = async page => {
+    const alerts = await start(page);
+    const backup = {};
+    for (const key of ['creatures', 'creatureProperties', 'experiences']) backup[key] = await saved(page, key);
+    const old = await page.context().newPage();
+    await old.goto(base + '/fighter.json');
+    await page.goto('about:blank');
+    await old.evaluate(async data => {
+      await new Promise((resolve, reject) => {
+        const drop = indexedDB.deleteDatabase('dicecloud-characters');
+        drop.onsuccess = resolve;
+        drop.onerror = () => reject(drop.error);
+      });
+      localStorage.clear();
+      window.addEventListener('storage', e => {
+        if (e.key !== 'starting') return;
+        setTimeout(() => {
+          for (const [k, docs] of Object.entries(data)) localStorage.setItem('dicecloud-static:' + k, JSON.stringify(docs));
+        }, 500);
+      });
+    }, backup);
+    await page.addInitScript(() => {
+      const get = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key) {
+        if (key === 'dicecloud-static:users') localStorage.setItem('starting', 'yes');
+        return get.call(this, key);
+      };
+    });
+    await page.goto(base + '/character-list');
+    await page.getByText('open file').first().waitFor();
+    await old.waitForFunction(() => !!localStorage.getItem('dicecloud-static:creatures'));
+    assert.match(alerts.join(' '), /older tab/i);
+    assert.equal(await old.evaluate(async () =>
+      (await indexedDB.databases()).some(db => db.name === 'dicecloud-characters')), false);
+    await page.reload();
+    await character(page, 'Cliff').waitFor();
+    await check(page, 'Cliff');
+  };
   for (const mode of ['fighter', 'large backup', 'interrupted backup']) {
     tests['migrate ' + mode + ' with an older tab'] = async page => {
       const alerts = await start(page);
@@ -292,6 +330,19 @@ export function storageTests({ site, base, open, FIGHTER }) {
           }
         }
       }, backup);
+      if (mode === 'large backup') {
+        await page.addInitScript(() => {
+          // Simulate a legacy write between the quiet window and IDB upgrade.
+          const open = IDBFactory.prototype.open;
+          IDBFactory.prototype.open = function (name, ...args) {
+            if (name === 'dicecloud-characters' && !sessionStorage.lateWrite) {
+              sessionStorage.lateWrite = 'yes';
+              localStorage.setItem('dicecloud-static:experiences', '[]');
+            }
+            return open.call(this, name, ...args);
+          };
+        });
+      }
       if (mode === 'interrupted backup') {
         await page.addInitScript(() => {
           const add = IDBObjectStore.prototype.add;
