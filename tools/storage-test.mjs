@@ -123,16 +123,18 @@ export function storageTests({ site, base, open, FIGHTER }) {
           const write = put.apply(this, args);
           window.alert = () => {}; // The interrupted page cannot display a dialog.
           this.transaction.abort();
-          location.reload();
+          window.interrupted = true;
           return write;
         };
       }, mode);
       await open(page, 'replacement.json');
-      await wait(page);
       if (mode === 'quota') {
+        await wait(page);
         assert.match(alerts.join(' '), /Replacement.*not saved/i);
-        await page.reload();
+      } else {
+        await page.waitForFunction(() => window.interrupted);
       }
+      await page.reload();
       await wait(page);
       await check(page, 'Cliff');
     };
