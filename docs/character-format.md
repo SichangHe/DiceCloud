@@ -27,8 +27,12 @@ opening
 - damaged file: refused, nothing changes
 - property ids another character uses: get new ones, so a copy never takes from the original
 
-browser storage: `savedDocs` in `app/imports/client/static/staticData.js`
-- localStorage, ~5 MB: full properties w/o computed fields, last 100 log entries each
-- 2 tabs: each takes over what the other saved; if both changed a document, the last to save wins
+browser storage in `app/imports/client/static/`
+- `characterStore.js` saves a character, its properties and experiences together in IndexedDB (`dicecloud-characters`, store `characters`). A backup replacement is 1 transaction.
+- On first open, watch for legacy writes for 3 s. If another tab writes during this check, show a preview without migrating. Finish saving in the old tab, close it and reload. The old format has no commit marker.
+- Copy localStorage characters in the database creation transaction and read them back before mounting the app. The original keys remain and later edits in old tabs stay there. Download those edits from the old tab and open the file in the new app.
+- If the copy fails, open the old data without saving and retry next load. If a save fails, download the unsaved characters before closing the tab.
+- Tabs refresh from IndexedDB after a commit. A stale tab cannot overwrite a changed or deleted character. Download its unsaved work before reloading.
+- `staticData.js` keeps users, folders and the last 100 log entries per character in localStorage. Computed fields are rebuilt on open.
 - text saved before `savedFormat` 2: kept once in IndexedDB `dicecloud-static-old`, store `texts`
 - not compact, so a character opens before its libraries are loaded

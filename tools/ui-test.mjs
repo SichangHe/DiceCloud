@@ -7,6 +7,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { saved, storageTests } from './storage-test.mjs';
 
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(path.join(repo, 'build/uitest/x.js'))('playwright-core');
@@ -182,14 +183,13 @@ scenarios['play: damage, heal, rest'] = async page => {
   assert.equal(await page.locator('.v-btn--loading').count(), 0, 'the rest button keeps spinning');
   await page.screenshot({ path: `${shots}/play.png` });
   await page.waitForTimeout(3500);
-  const size = await page.evaluate(() => Object.values(localStorage).reduce((sum, text) => sum + text.length, 0));
-  console.log(`   one character takes ${Math.round(size / 1024)} KB of browser storage`);
+  const size = JSON.stringify(await saved(page, 'creatureProperties')).length;
+  console.log(`   saved properties take ${Math.round(size / 1024)} KB of JSON`);
   await page.reload();
   await hp.locator('.hp-value').waitFor();
   await settles(full);
 };
 
-const saved = (page, key) => page.evaluate(k => JSON.parse(localStorage.getItem(`dicecloud-static:${k}`) || '[]'), key);
 const open = async (page, file) => {
   await page.goto(`${base}/open?url=${encodeURIComponent(`${base}/${file}`)}`);
   await page.waitForURL(/\/character\//);
@@ -423,7 +423,8 @@ if (!process.env.SAMPLE) {
   delete scenarios['characters saved by the version before are kept'];
 }
 // Each scenario has its own storage, so they can run side by side
-const results = await Promise.all(Object.entries(scenarios).map(async ([name, scenario]) => {
+const tests = process.env.STORAGE_TESTS ? storageTests({ site, base, open, FIGHTER }) : scenarios;
+const results = await Promise.all(Object.entries(tests).map(async ([name, scenario]) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);

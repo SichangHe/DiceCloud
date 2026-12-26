@@ -10,6 +10,7 @@ import { EJSON } from 'meteor/ejson';
 import migrateApiCreature from '/imports/migrations/apiCreature/migrateApiCreature';
 import { rebuildNestedSets } from '/imports/api/parenting/parentingFunctions';
 import { LOCAL_USER_ID, setSubscribeHandler } from '/imports/client/static/staticMode';
+import { startCharacterStore } from './characterStore';
 import { debounce, isEqual } from 'lodash';
 import { Random } from 'meteor/random';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -76,11 +77,6 @@ const LOGS_KEPT = 100; // per character
  * engine computes again when a character is opened
  */
 function savedDocs(key, collection) {
-  if (key === 'creatureVariables') return [];
-  if (key === 'creatureProperties') {
-    return collection.find({ removed: { $ne: true } }).map(withoutComputedFields);
-  }
-  if (key === 'creatures') return collection.find({}).map(({ computeVersion, ...doc }) => doc);
   if (key === 'creatureLogs') {
     const nKept = {};
     return collection.find({}, { sort: { date: -1 } }).fetch().filter(log => {
@@ -101,21 +97,58 @@ function pullStore(key, collection) {
   const theirs = byId(parseStore(text, key));
   const ours = byId(EJSON.parse(EJSON.stringify(savedDocs(key, collection))));
   seenText[key] = text;
-  const changedCreatureIds = new Set();
   new Set([...base.keys(), ...theirs.keys()]).forEach(id => {
     const doc = theirs.get(id);
     if (isEqual(doc, base.get(id)) || isEqual(doc, ours.get(id)) || !isEqual(ours.get(id), base.get(id))) return;
-    const { computeVersion } = collection.findOne({ _id: id }) || {};
     collection._collection.remove({ _id: id });
-    if (doc) insertRaw(collection, key === 'creatures' && computeVersion ? { ...doc, computeVersion } : doc);
-    if (key === 'creatureProperties') changedCreatureIds.add((doc || base.get(id)).root.id);
+    if (doc) insertRaw(collection, doc);
   });
-  changedCreatureIds.forEach(creatureId => {
-    // One that is not open is computed when it is opened
-    const isOpen = CreatureVariables.findOne({ _creatureId: creatureId });
-    Creatures._collection.update({ _id: creatureId }, { $unset: { computeVersion: 1 } });
-    if (isOpen && Creatures.findOne(creatureId)) recompute(creatureId);
+}
+
+function characters(creatures, properties, experiences) {
+  const records = new Map();
+  for (const { computeVersion, ...creature } of creatures) {
+    records.set(creature._id, { creatures: [creature], creatureProperties: [], experiences: [] });
+  }
+  for (const prop of properties) records.get(prop.root.id)?.creatureProperties.push(prop);
+  for (const xp of experiences) records.get(xp.creatureId)?.experiences.push(xp);
+  for (const [id, data] of records) records.set(id, EJSON.stringify(data));
+  return records;
+}
+
+function legacyCharacters() {
+  return characters(...['creatures', 'creatureProperties', 'experiences'].map(key => {
+    const text = localStorage.getItem(STORAGE_PREFIX + key);
+    return text ? [EJSON.parse(text)].flat() : [];
+  }));
+}
+
+function snapshot() {
+  return characters(Creatures.find().fetch(),
+    CreatureProperties.find({ removed: { $ne: true } }).map(withoutComputedFields),
+    Experiences.find().fetch());
+}
+
+function replaceCharacters(updates) {
+  allOrNothing(() => {
+    // A restored backup may reuse the previous characters' property IDs.
+    for (const [id, text] of updates) {
+      CreatureProperties._collection.remove({ 'root.id': id });
+      Experiences._collection.remove({ creatureId: id });
+      Creatures._collection.remove({ _id: id });
+      if (!text) CreatureVariables._collection.remove({ _creatureId: id });
+    }
+    for (const text of updates.values()) {
+      if (!text) continue;
+      const data = EJSON.parse(text);
+      insertRaw(Creatures, data.creatures[0]);
+      data.creatureProperties.forEach(doc => insertRaw(CreatureProperties, doc));
+      data.experiences.forEach(doc => insertRaw(Experiences, doc));
+    }
   });
+  for (const id of updates.keys()) {
+    if (CreatureVariables.findOne({ _creatureId: id })) recompute(id);
+  }
 }
 
 function recompute(creatureId) {
@@ -135,7 +168,7 @@ function writeStore(key, collection) {
     console.error('Could not save ' + key, e);
     if (!writeStore.warned) {
       writeStore.warned = true;
-      alert('Saving to browser storage failed (storage may be full). Download your characters to keep them safe.');
+      alert(`Browser storage may be full. Changes to ${key} were not saved.`);
     }
   }
 }
@@ -413,20 +446,32 @@ export async function loadCollections(collectionIds) {
     ? known.flatMap(c => c.libraries) : files.map(file => file.replace('.json', '')));
 }
 
+export let charactersReady;
 if (STATIC_MODE) {
   try {
     keepOldStorage();
   } catch (e) {
     console.error('Could not keep the old storage', e);
   }
-  // Restore saved data
-  for (const key in persistedCollections) {
-    readStore(key).forEach(doc => insertRaw(persistedCollections[key], doc));
-  }
+  // Characters use IndexedDB. Computed variables are rebuilt on open.
+  const other = { users: Meteor.users, creatureFolders: CreatureFolders, creatureLogs: CreatureLogs };
+  for (const key in other) readStore(key).forEach(doc => insertRaw(other[key], doc));
   ensureLocalUser();
 
-  // Save on every change
-  const saves = Object.entries(persistedCollections).map(([key, collection]) => {
+  if (window.navigator.userAgent !== 'dnd-cli') {
+    charactersReady = startCharacterStore({
+      legacy: legacyCharacters, snapshot, replace: replaceCharacters,
+      observe(save) {
+        for (const collection of [Creatures, CreatureProperties, Experiences]) {
+          collection.find().observeChanges({ added: save, changed: save, removed: save });
+        }
+      },
+    }).catch(error => {
+      console.error('Could not open character storage', error);
+      alert('Could not open character storage. Changes in this tab will not be saved. Download a copy before closing.');
+    });
+  }
+  const saves = Object.entries(other).map(([key, collection]) => {
     const save = debounce(() => writeStore(key, collection), 500, { maxWait: 3000 });
     collection.find({}).observeChanges({ added: save, changed: save, removed: save });
     return save;
@@ -435,7 +480,7 @@ if (STATIC_MODE) {
   window.addEventListener('beforeunload', () => saves.forEach(save => save.flush()));
   window.addEventListener('storage', event => {
     const key = event.key?.replace(STORAGE_PREFIX, '');
-    if (persistedCollections[key]) pullStore(key, persistedCollections[key]);
+    if (Object.hasOwn(other, key)) pullStore(key, other[key]);
   });
 
   // Libraries load when a character or page needs them, not at startup

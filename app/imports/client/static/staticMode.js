@@ -8,7 +8,7 @@ import { ReactiveVar } from 'meteor/reactive-var';
  *  - replaces the accounts system with a single always-signed-in local user,
  *  - runs Meteor methods in the browser as if they ran on the server,
  *  - turns subscriptions into no-ops (and loads/computes characters locally),
- *  - persists user data to localStorage and loads libraries from static JSON.
+ *  - persists user data in browser storage and loads libraries from static JSON.
  */
 import STATIC_MODE from '/imports/constants/STATIC_MODE';
 import { Mongo } from 'meteor/mongo';

@@ -1,4 +1,5 @@
 import Vue from 'vue';
+import { charactersReady } from '/imports/client/static/staticData';
 import store from '/imports/client/ui/vuexStore';
 import VueMeteorTracker from 'vue-meteor-tracker';
 import AppLayout from '/imports/client/ui/layouts/AppLayout.vue';
@@ -18,7 +19,8 @@ Vue.use(ReactiveProvide, {
 Vue.use(VueObserverUtils);
 
 // App start
-Meteor.startup(() => {
+Meteor.startup(async () => {
+  await charactersReady;
   // Start the Vue app
   new Vue({
     router,
