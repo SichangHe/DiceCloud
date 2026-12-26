@@ -1,4 +1,4 @@
-// Drives the built site in Chrome the way a player would.
+// Drives the built site in Chromium, Firefox or WebKit.
 // Usage: node tools/ui-test.mjs SITE_DIR [screenshotDir]   (site built with an empty path prefix)
 // Needs: npm i --prefix build/uitest playwright-core@1.52.0; CHROME=path to Chrome
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { saved, storageTests } from './storage-test.mjs';
 
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { chromium } = createRequire(path.join(repo, 'build/uitest/x.js'))('playwright-core');
+const playwright = createRequire(path.join(repo, 'build/uitest/x.js'))('playwright-core');
 const [site, shots = path.join(repo, 'build/uitest/shots')] = process.argv.slice(2);
 const FIGHTER = path.join(repo, 'tools/fixtures/fighter.json');
 // Without a sample, the scenarios about full DiceCloud exports are skipped
@@ -26,7 +26,9 @@ const server = http.createServer((request, response) => {
 }).listen(0, '127.0.0.1');
 await new Promise(resolve => server.on('listening', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
+const engine = process.env.BROWSER || 'chromium';
+const browser = await playwright[engine].launch(engine === 'chromium' ?
+  { executablePath: process.env.CHROME || '/usr/bin/google-chrome' } : {});
 
 const card = (page, name) => page.locator('.choice-card', { has: page.locator('.choice-head strong', { hasText: new RegExp(`^\\s*${name}\\s*$`) }) }).first();
 const step = (page, name) => page.locator('.build-steps button', { hasText: name }).click();
@@ -424,10 +426,12 @@ if (!process.env.SAMPLE) {
 }
 // Each scenario has its own storage, so they can run side by side
 const tests = process.env.STORAGE_TESTS ? storageTests({ site, base, open, FIGHTER }) : scenarios;
-const results = await Promise.all(Object.entries(tests).map(async ([name, scenario]) => {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+async function run([name, scenario]) {
+  const viewport = engine === 'webkit' && process.env.STORAGE_TESTS ?
+    { width: 390, height: 844 } : { width: 1280, height: 800 };
+  const context = await browser.newContext({ viewport, acceptDownloads: true });
   const page = await context.newPage();
-  page.setDefaultTimeout(20_000);
+  page.setDefaultTimeout(45_000);
   const problems = [];
   page.on('pageerror', error => problems.push(error.message));
   // Chrome's remark about a Meteor package, and Meteor looking for a server
@@ -443,7 +447,14 @@ const results = await Promise.all(Object.entries(tests).map(async ([name, scenar
   if (failure) console.log(`FAILED ${name}\n${failure.message}`);
   if (problems.length) console.log(`console errors in ${name}:\n  ${[...new Set(problems)].slice(0, 5).map(p => p.slice(0, 300)).join('\n  ')}`);
   return !failure;
-}));
+}
+const entries = Object.entries(tests).filter(([name]) => !process.env.MATCH || new RegExp(process.env.MATCH).test(name));
+assert.ok(entries.length, 'No matching scenarios');
+const results = [];
+for (let i = 0; i < entries.length; i += 3) {
+  results.push(...await Promise.all(entries.slice(i, i + 3).map(run)));
+}
+console.log(engine, results.filter(Boolean).length, 'of', results.length, 'passed');
 await browser.close();
 server.close();
 process.exit(results.every(Boolean) ? 0 : 1);

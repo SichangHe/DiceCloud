@@ -18,6 +18,7 @@ build & check
     - `SAMPLE`: a full DiceCloud export; without it 2 scenarios are skipped
     - browser tests need `npm i --prefix build/uitest playwright-core@1.52.0`
     - `STORAGE_TESTS=1 CHROME=/path/to/chrome node tools/ui-test.mjs build/site` runs the storage cases separately on a local site build
+    - for either suite use `BROWSER=firefox` or `BROWSER=webkit` instead of `CHROME` after installing those browsers with Playwright. WebKit storage cases use 390×844.
 - `tools/build-static.sh OUT [PATH_PREFIX]`: the site
 - `tools/build-cli.sh`: the CLI's engine
 - pushing `fork` deploys the site and the CLI's engine through GitHub Actions; no tests run there, so run `tools/check.sh` first
