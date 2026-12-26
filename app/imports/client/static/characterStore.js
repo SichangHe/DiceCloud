@@ -136,8 +136,18 @@ export async function startCharacterStore({ legacy, snapshot, replace, observe }
       try { transaction.abort(); } catch (e) { if (e.name !== 'InvalidStateError') throw e; }
     }
   }
-  const pending = debounce(save, 500, { maxWait: 3000 });
-  observe(pending);
+  // Begin the first write before the next paint. Firefox can discard an
+  // IndexedDB transaction started only when the tab is already unloading.
+  const pending = debounce(save, 500, { leading: true, maxWait: 3000 });
+  let scheduled = false;
+  observe(() => {
+    if (scheduled) return;
+    scheduled = true;
+    queueMicrotask(() => {
+      scheduled = false;
+      pending();
+    });
+  });
   window.addEventListener('beforeunload', () => pending.flush());
   window.addEventListener('pagehide', () => pending.flush());
 }
