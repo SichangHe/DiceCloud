@@ -73,14 +73,19 @@ export async function startCharacterStore({ legacy, snapshot, replace, observe }
   };
   const seen = new Map();
   const queued = new Map();
+  let refreshPending = false;
   async function refresh() {
     const records = await read(db);
+    refreshPending = false;
     const local = snapshot();
     const updates = new Map();
     for (const { id, version, text } of records) {
       if (seen.get(id)?.version === version) continue;
       // Don't apply part of a backup over an unsaved edit.
-      if (queued.has(id) || local.get(id) !== seen.get(id)?.text) return;
+      if (queued.has(id) || local.get(id) !== seen.get(id)?.text) {
+        refreshPending = true;
+        return;
+      }
       updates.set(id, text);
     }
     if (!updates.size) return;
@@ -123,6 +128,7 @@ export async function startCharacterStore({ legacy, snapshot, replace, observe }
         warned = undefined;
         channel.postMessage('saved');
         finished();
+        if (refreshPending && !queued.size) refresh();
       };
       const records = transaction.objectStore(store);
       // Delete only the versions we read. A newer version keeps its unique

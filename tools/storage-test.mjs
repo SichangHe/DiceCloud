@@ -205,8 +205,7 @@ export function storageTests({ site, base, open, FIGHTER }) {
       await character(page, 'Other').waitFor();
     };
   }
-  tests['revert while a transaction is pending'] = async page => {
-    await start(page);
+  async function delayCompletion(page) {
     await page.evaluate(() => {
       const put = IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put = function (...args) {
@@ -217,6 +216,29 @@ export function storageTests({ site, base, open, FIGHTER }) {
         return put.apply(this, args);
       };
     });
+  }
+  tests['refresh after a pending save'] = async page => {
+    await start(page);
+    await page.goto(base + '/character-list');
+    await character(page, 'Cliff').waitFor();
+    await page.waitForTimeout(1500);
+    await delayCompletion(page);
+    await page.evaluate(() => {
+      const { creatures } = window.require('/imports/client/static/staticData.js').persistedCollections;
+      creatures._collection.update({}, { $set: { name: 'Renamed' } });
+    });
+    await page.waitForFunction(() => !!window.finishSave);
+    const second = await page.context().newPage();
+    fs.writeFileSync(site + '/another.json', JSON.stringify(copy).replaceAll(copy.id, 'anotherId'));
+    await open(second, 'another.json');
+    await wait(second);
+    assert.equal((await saved(second, 'creatures')).length, 2);
+    await page.evaluate(() => window.finishSave());
+    await character(page, copy.name).waitFor({ timeout: 5000 });
+  };
+  tests['revert while a transaction is pending'] = async page => {
+    await start(page);
+    await delayCompletion(page);
     for (const name of ['Temporary', 'Cliff']) {
       await page.evaluate(name => {
         const { creatures } = window.require('/imports/client/static/staticData.js').persistedCollections;
