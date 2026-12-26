@@ -30,6 +30,13 @@ async function refused(pattern, file, ...args) {
 const show = async file => JSON.parse(await ok('show', file, '--json'));
 
 describe('dnd', { concurrency: 3 }, () => {
+  test('editing a backup cannot discard other characters', async () => {
+    const file = path.join(dir, 'party.json');
+    const creatures = ['Ada', 'Ben'].map(name => ({ _id: name, name, type: 'pc' }));
+    fs.writeFileSync(file, JSON.stringify({ creatures, creatureProperties: [] }));
+    await refused(/multiple characters/i, file, 'edit', 'name=Cliff');
+  });
+
 for (const [rules, species, background] of [['2024', 'Elf', 'Acolyte'], ['2014', 'Half-Elf', 'Acolyte']]) {
   test(`build a level 5 bard, ${rules} rules`, async () => {
     const file = path.join(dir, `bard${rules}.json`);

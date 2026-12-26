@@ -159,7 +159,9 @@ async function main() {
     await engine.loadCollections([ruleset.collectionId]);
     id = await engine.createCharacter({ name: flags.name, rulesetId: ruleset.id });
   } else {
-    [id] = await engine.importCharacterText(text);
+    const ids = await engine.importCharacterText(text);
+    if (ids.length > 1) throw new UserError('This file contains multiple characters. Download one character at a time.');
+    [id] = ids;
   }
   await engine.compute(id);
 
