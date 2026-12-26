@@ -21,6 +21,8 @@ export const saved = (page, key) => page.evaluate(async k => {
 }, key);
 
 export function storageTests({ site, base, open, FIGHTER }) {
+  // On phones the hidden navigation drawer also lists the characters.
+  const character = (page, name) => page.getByText(name, { exact: true }).filter({ visible: true }).first();
   const copy = JSON.parse(fs.readFileSync(FIGHTER));
   copy.name = 'Replacement';
   copy.sheet[0].full.description.text = 'X'.repeat(65536);
@@ -49,6 +51,46 @@ export function storageTests({ site, base, open, FIGHTER }) {
     assert.equal(xp.name === 'New experience', expected === copy.name);
   }
   const tests = {};
+  for (const mode of ['missing', 'refused']) {
+    tests['private window with IndexedDB ' + mode] = async page => {
+      const alerts = await start(page);
+      const backup = {};
+      for (const key of ['creatures', 'creatureProperties', 'experiences']) backup[key] = await saved(page, key);
+      await page.evaluate(backup => {
+        for (const [key, docs] of Object.entries(backup)) localStorage.setItem('dicecloud-static:' + key, JSON.stringify(docs));
+      }, backup);
+      await page.addInitScript(mode => {
+        if (mode === 'missing') Object.defineProperty(window, 'indexedDB', { value: undefined });
+        else IDBFactory.prototype.open = () => { throw new DOMException('Refused', 'SecurityError'); };
+      }, mode);
+      await page.goto(base + '/character-list');
+      await page.getByText('open file').first().waitFor();
+      assert.match(alerts.join(' '), /not be saved/i);
+      assert.ok(await page.getByText('Cliff', { exact: true }).count(), 'legacy character missing');
+      await character(page, 'Cliff').click();
+      await wait(page);
+      assert.equal(await page.locator('.hp-value').first().innerText(), '5/14');
+      await open(page, 'replacement.json');
+      await wait(page);
+      const reader = await page.context().newPage();
+      await reader.goto(base + '/fighter.json');
+      await check(reader, 'Cliff');
+    };
+  }
+  tests['storage cleared while playing'] = async page => {
+    const alerts = await start(page);
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      localStorage.clear();
+      const request = indexedDB.deleteDatabase('dicecloud-characters');
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    }));
+    assert.equal(await page.locator('.hp-value').first().innerText(), '5/14');
+    assert.match(alerts.join(' '), /not be saved/i);
+    await page.locator('[data-id=creature-menu]').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByText('Download', { exact: true }).click()]);
+    assert.equal(JSON.parse(fs.readFileSync(await download.path())).name, 'Cliff');
+  };
   tests['reload as soon as damage appears'] = async page => {
     await start(page);
     await page.locator('.hp-box').first().click();
@@ -98,12 +140,12 @@ export function storageTests({ site, base, open, FIGHTER }) {
   tests['a second tab sees a complete replacement'] = async page => {
     await start(page);
     await page.goto(base + '/character-list');
-    await page.getByText('Cliff', { exact: true }).first().waitFor();
+    await character(page, 'Cliff').waitFor();
     const second = await page.context().newPage();
     second.on('dialog', d => d.accept());
     await open(second, 'replacement.json');
     await wait(second);
-    await page.getByText(copy.name, { exact: true }).first().waitFor();
+    await character(page, copy.name).waitFor();
     await check(page, copy.name);
   };
   tests['simultaneous imports sharing property IDs'] = async page => {
@@ -126,12 +168,12 @@ export function storageTests({ site, base, open, FIGHTER }) {
     assert.equal(docs.length, 1);
     assert.match(messages.join(' '), /not saved/i);
     await page.goto(base + '/character-list');
-    await page.getByText(docs[0].name, { exact: true }).first().waitFor();
+    await character(page, docs[0].name).waitFor();
   };
   for (const stale of [false, true]) {
     tests['backup reuses IDs with a ' + (stale ? 'stale' : 'live') + ' tab'] = async page => {
       const alerts = await start(page);
-      const backup = { users: [] };
+      const backup = { users: await page.evaluate(() => JSON.parse(localStorage.getItem('dicecloud-static:users'))) };
       for (const key of ['creatures', 'creatureProperties', 'experiences']) backup[key] = await saved(page, key);
       const n = backup.creatureProperties.length;
       backup.creatures[0].name = 'Other';
@@ -142,7 +184,7 @@ export function storageTests({ site, base, open, FIGHTER }) {
         Object.defineProperty(BroadcastChannel.prototype, 'onmessage', { set() {} });
       });
       await page.goto(base + '/character-list');
-      await page.getByText('Cliff', { exact: true }).first().waitFor();
+      await character(page, 'Cliff').waitFor();
       const second = await page.context().newPage();
       second.on('dialog', d => d.accept());
       await open(second, file);
@@ -152,7 +194,7 @@ export function storageTests({ site, base, open, FIGHTER }) {
           const { creatures } = window.require('/imports/client/static/staticData.js').persistedCollections;
           creatures._collection.update({}, { $set: { name: 'Late edit' } });
         });
-      } else await page.getByText('Other', { exact: true }).first().waitFor();
+      } else await character(page, 'Other').waitFor();
       await page.waitForTimeout(3500);
       assert.deepEqual((await saved(page, 'creatures')).map(c => c.name), ['Other']);
       const props = await saved(page, 'creatureProperties');
@@ -160,7 +202,7 @@ export function storageTests({ site, base, open, FIGHTER }) {
       assert.ok(props.every(p => p.root.id === 'replacementId'));
       if (stale) assert.match(alerts.join(' '), /Late edit.*not saved/i);
       await page.reload();
-      await page.getByText('Other', { exact: true }).first().waitFor();
+      await character(page, 'Other').waitFor();
     };
   }
   tests['revert while a transaction is pending'] = async page => {
@@ -211,7 +253,20 @@ export function storageTests({ site, base, open, FIGHTER }) {
           drop.onerror = () => reject(drop.error);
         });
         localStorage.clear();
-        for (const [key, docs] of Object.entries(backup)) localStorage.setItem('dicecloud-static:' + key, JSON.stringify(docs));
+        for (const [key, docs] of Object.entries(backup)) {
+          const name = 'dicecloud-static:' + key;
+          const json = JSON.stringify(docs);
+          try {
+            localStorage.setItem(name, json);
+          } catch (error) {
+            if (error.name !== 'QuotaExceededError') throw error;
+            // WebKit charges 2 bytes per character for the whole string when
+            // it contains Unicode. Seed the same 3 MiB note using ASCII JSON.
+            const ascii = json.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+            localStorage.setItem(name, atob(btoa(ascii)));
+            if (JSON.stringify(JSON.parse(localStorage.getItem(name))) !== json) throw error;
+          }
+        }
       }, backup);
       if (mode === 'interrupted backup') {
         await page.addInitScript(() => {
@@ -245,20 +300,20 @@ export function storageTests({ site, base, open, FIGHTER }) {
         });
       }
       await page.goto(base + '/character-list');
-      await page.getByText('Cliff', { exact: true }).first().waitFor();
+      await character(page, 'Cliff').waitFor();
       if (mode === 'fighter') {
         await old.waitForFunction(() => JSON.parse(localStorage.getItem('dicecloud-static:experiences')).length);
         assert.equal(await old.evaluate(async () =>
           (await indexedDB.databases()).some(db => db.name === 'dicecloud-characters')), false);
         assert.match(alerts.join(' '), /older tab/i);
         await page.reload();
-        await page.getByText('Cliff', { exact: true }).first().waitFor();
+        await character(page, 'Cliff').waitFor();
       }
       if (mode === 'interrupted backup') {
         assert.match(alerts.join(' '), /not be saved/i);
-        await page.getByText('Other', { exact: true }).first().waitFor();
+        await character(page, 'Other').waitFor();
         await page.reload();
-        await page.getByText('Other', { exact: true }).first().waitFor();
+        await character(page, 'Other').waitFor();
       }
       await page.waitForTimeout(3500);
       assert.equal((await saved(page, 'creatureProperties')).length, backup.creatureProperties.length);
@@ -273,7 +328,7 @@ export function storageTests({ site, base, open, FIGHTER }) {
       assert.match(alerts.join(' '), /older tab/i);
       await page.reload();
       await check(page, 'Cliff');
-      await page.getByText('Cliff', { exact: true }).first().click();
+      await character(page, 'Cliff').click();
       await wait(page);
       assert.equal(await page.locator('.hp-value').first().innerText(), '5/14');
     };

@@ -32,7 +32,14 @@ browser storage in `app/imports/client/static/`
 - On first open, watch for legacy writes for 3 s. If another tab writes during this check, show a preview without migrating. Finish saving in the old tab, close it and reload. The old format has no commit marker.
 - Copy localStorage characters in the database creation transaction and read them back before mounting the app. The original keys remain and later edits in old tabs stay there. Download those edits from the old tab and open the file in the new app.
 - If the copy fails, open the old data without saving and retry next load. If a save fails, download the unsaved characters before closing the tab.
+- When the browser refuses IndexedDB, older characters may be stale. Open files and download edits normally. The app warns that it cannot save changes.
 - Tabs refresh from IndexedDB after a commit. A stale tab cannot overwrite a changed or deleted character. Download its unsaved work before reloading.
 - `staticData.js` keeps users, folders and the last 100 log entries per character in localStorage. Computed fields are rebuilt on open.
 - text saved before `savedFormat` 2: kept once in IndexedDB `dicecloud-static-old`, store `texts`
 - not compact, so a character opens before its libraries are loaded
+
+Going back to a version that only reads localStorage
+
+- Download each edited character in the new version. In the old version use **Open file**, confirm the replacement and check the sheet after a reload. Keep the downloaded file.
+- After a rollback, the old version shows the earlier copy. Avoid clearing site data. The new saves stay in IndexedDB on that browser and origin. When the new version returns, download them there. Download any edits made during rollback separately before switching versions.
+- For recovery while the old version is live, open the browser's storage inspector on the site. In IndexedDB → `dicecloud-characters` → `characters`, copy the raw string value of the character's `text` field into a UTF-8 JSON file. It should begin with `{`, without extra quotes or escapes. Open that file in the old version. Records without text mark deletions.

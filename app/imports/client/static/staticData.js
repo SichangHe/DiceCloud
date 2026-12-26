@@ -468,7 +468,13 @@ if (STATIC_MODE) {
       },
     }).catch(error => {
       console.error('Could not open character storage', error);
-      alert('Could not open character storage. Changes in this tab will not be saved. Download a copy before closing.');
+      alert('Could not open character storage. Any older copies shown may be out of date. Changes in this tab will not be saved. Download a copy before closing.');
+      // In private windows the browser may refuse either storage API.
+      try {
+        replaceCharacters(legacyCharacters());
+      } catch (e) {
+        console.error('Could not read older characters', e);
+      }
     });
   }
   const saves = Object.entries(other).map(([key, collection]) => {

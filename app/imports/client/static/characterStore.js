@@ -20,23 +20,16 @@ function record(id, text) {
   ] };
 }
 
-function open(legacy, replace) {
+function open(legacy) {
   return new Promise((resolve, reject) => {
-    let migrating;
     const request = indexedDB.open(database, 1);
     request.onupgradeneeded = () => {
       const records = request.result.createObjectStore(store, { keyPath: 'version' });
       records.createIndex('character', 'id', { unique: true });
       records.createIndex('owners', 'ids', { unique: true, multiEntry: true });
-      migrating = legacy();
-      for (const [id, text] of migrating) records.add(record(id, text));
+      for (const [id, text] of legacy()) records.add(record(id, text));
     };
-    request.onerror = () => {
-      reject(request.error);
-      // A failed first migration must still let the player open and download
-      // the previous saves. No observers are installed until storage works.
-      if (migrating) replace(migrating);
-    };
+    request.onerror = () => reject(request.error);
     request.onsuccess = () => resolve(request.result);
   });
 }
@@ -72,9 +65,12 @@ export async function startCharacterStore({ legacy, snapshot, replace, observe }
     }
   }
   checking = false;
-  const db = await open(legacy, replace);
+  const db = await open(legacy);
   const channel = new BroadcastChannel(database);
-  db.onversionchange = () => db.close();
+  db.onversionchange = event => {
+    db.close();
+    if (event.newVersion === null) alert('Character storage was cleared. Changes will not be saved. Download your characters before closing this tab.');
+  };
   const seen = new Map();
   const queued = new Map();
   async function refresh() {
